@@ -1,0 +1,103 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── BASE ─────────────────────────────────────────────────────────────────── */
+@layer base {
+  * { box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  
+  /* Default theme vars (Navy & Teal) */
+  :root {
+    --color-primary: #071c4d;
+    --color-primary-mid: #1e4280;
+    --color-accent: #00a78c;
+    --color-bg: #f1f5f9;
+    --color-bg-card: #ffffff;
+    --color-border: #e2e8f0;
+    --color-text: #1e293b;
+    --color-text-muted: #64748b;
+    --color-header-bg: #071c4d;
+    --color-tab-bar: #ffffff;
+    --color-split-right: #f8fafc;
+  }
+}
+
+/* ─── SCROLLBARS ────────────────────────────────────────────────────────────── */
+@layer utilities {
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+/* Custom thin scrollbar for panels */
+.overflow-y-auto::-webkit-scrollbar { width: 4px; }
+.overflow-y-auto::-webkit-scrollbar-track { background: transparent; }
+.overflow-y-auto::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 2px; }
+.overflow-y-auto::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* ─── TOUCH / MOBILE OPTIMIZATION ──────────────────────────────────────────────
+   Applies only on devices whose primary input is touch (not just narrow
+   viewports — a resized desktop window shouldn't get fat-finger sizing).
+   Widens the tap target on small interactive controls without changing
+   their visual size everywhere else, and removes the gray tap-flash so
+   buttons feel native rather than "web page on a phone". */
+@media (pointer: coarse) {
+  button, a, input[type="checkbox"], input[type="radio"], select {
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* iOS Safari auto-zooms the page on focusing any input smaller than 16px —
+     bump only the font-size (not height/padding, which would jostle the many
+     dense data-entry tables throughout the app) so that can't happen. */
+  input[type="text"], input[type="number"], input[type="date"], input[type="email"], select, textarea {
+    font-size: 16px;
+  }
+}
+
+/* ─── DARK MODE ─────────────────────────────────────────────────────────────── */
+.dark body { background: var(--color-bg); color: var(--color-text); }
+.dark .bg-white { background: var(--color-bg-card) !important; }
+.dark .bg-gray-50 { background: #0f172a !important; }
+.dark .bg-slate-50 { background: #0f172a !important; }
+.dark .border-gray-100 { border-color: var(--color-border) !important; }
+.dark .border-gray-200 { border-color: var(--color-border) !important; }
+.dark .text-gray-800 { color: var(--color-text) !important; }
+.dark .text-gray-700 { color: var(--color-text) !important; }
+.dark .text-gray-600 { color: var(--color-text-muted) !important; }
+.dark .text-gray-500 { color: var(--color-text-muted) !important; }
+.dark .text-gray-400 { color: #475569 !important; }
+.dark input, .dark select, .dark textarea {
+  background: var(--color-bg-card) !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-text) !important;
+}
+
+/* ─── DENSITY MODES ─────────────────────────────────────────────────────────── */
+[data-density="compact"] .py-1\.5 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+[data-density="compact"] .py-2 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+[data-density="compact"] .p-3\.5 { padding: 0.5rem; }
+[data-density="compact"] .space-y-3 > * + * { margin-top: 0.5rem; }
+[data-density="compact"] .space-y-5 > * + * { margin-top: 0.75rem; }
+
+[data-density="spacious"] .py-1\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+[data-density="spacious"] .p-3\.5 { padding: 1.25rem; }
+[data-density="spacious"] .space-y-3 > * + * { margin-top: 1rem; }
+
+/* ─── NO ANIMATIONS ──────────────────────────────────────────────────────────── */
+.no-animations *, .no-animations *::before, .no-animations *::after {
+  animation-duration: 0ms !important;
+  transition-duration: 0ms !important;
+}
+
+/* ─── NUMBER INPUTS ──────────────────────────────────────────────────────────── */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
+
+/* ─── PRINT STYLES ───────────────────────────────────────────────────────────── */
+@media print {
+  nav, header, .no-print { display: none !important; }
+  .print-break { page-break-after: always; }
+}

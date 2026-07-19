@@ -1,0 +1,4 @@
+# Supabase CLI project config — pre-linked to the live project so
+# `supabase link` / `supabase db push` work without a separate `supabase init`.
+# See README_CLOUD.md section 3 for the full setup sequence.
+project_id = "qkhjrmluokvrpryniqbl"
