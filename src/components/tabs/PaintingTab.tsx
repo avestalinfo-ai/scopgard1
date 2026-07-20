@@ -110,7 +110,7 @@ export const PaintingTab: React.FC = () => {
     <SectionCard title="Painting System Library" subtitle={`${project.paintingSystems.length}/${MAX_SYSTEMS} systems · up to 10 layers each`} accent="purple" collapsible defaultOpen={false}
       action={
         <div className="flex gap-1">
-          {canImport && <Button variant="ghost" size="xs" onClick={()=>setExcelModalOpen(true)} icon={<svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>}>Import</Button>}
+          {canImport && <Button variant="secondary" size="xs" onClick={()=>setExcelModalOpen(true)} icon={<svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>}>Import</Button>}
           {(canEdit||canPrices)&&<Button variant="primary" size="xs" onClick={openNewSystem} icon={<svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/></svg>}>New System</Button>}
         </div>
       }>
@@ -204,6 +204,7 @@ export const PaintingTab: React.FC = () => {
       totalArea={totArea}
       totalManDays={totManDays}
       scopeRows={scopeSummary}
+      showScopeSummary={false}
       lines={[
         { label: 'Paint', value: totMat - totAbr },
         { label: 'Abrasive', value: totAbr },

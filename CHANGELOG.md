@@ -1,4 +1,91 @@
-# CHANGELOG — Critical Fix: Login Screen Freeze / Browser Hang
+# CHANGELOG — Getting Started Popup Wizard + Correction
+
+Restructures the front of the guided workflow into a popup wizard, per explicit direction. Also
+corrects a prior misread of an earlier request, and fixes a real duplicate-totals confusion.
+
+### Added
+- **Getting Started wizard** (`GettingStartedWizard.tsx`) — a popup dialog with 4 pages: Setup →
+  Define Scope (Painting/Insulation sub-tabs) → Assign Team → Manpower & Resources, each with
+  Back/Next. Reuses the existing `SetupStep`/`PaintingTab`/`InsulationTab`/`TeamTab`/`ResourcesTab`
+  components unchanged, just embedded in a modal instead of routed as separate pages. Finishing
+  navigates straight to Analysis & Summary ("load page for combining them... which showed data
+  chart and all").
+- Sidebar's "Estimation Workflow" is now 5 steps: **Getting Started** (opens the wizard) →
+  Painting Systems → Scaffolding/Additional → Analysis & Summary → Reports & Export — the latter
+  four unchanged from before, per explicit instruction to keep them as separate full-page steps.
+- `WorkflowStep` gained a `kind: 'page' | 'wizard'` discriminator and an optional `progressTabs`
+  field (for steps like the wizard that track completion via TabIds that aren't themselves
+  routable pages) — `config/workflow.ts`.
+- Store: `gettingStartedOpen`/`gettingStartedStep` + open/close/set actions. Not persisted —
+  always closed on reload, consistent with other transient UI state.
+- Default landing page changed from `'painting'` to `'summary'` (new project, sample project,
+  blank project, and opening a project from the library) — `'painting'` was never meant to be a
+  bare landing page once it stopped being an independently-routed workflow step.
+- "Get Started" on the Welcome modal now opens this wizard directly, instead of just dismissing
+  the modal with nowhere in particular to go next.
+
+### Fixed (self-correction)
+- A previous change hid the "Section Total" KPI card on Painting/Insulation on a misread of an
+  earlier request. **Reverted** — that KPI card is back exactly as it was.
+- What was actually meant: the **"Scope Summary"** table nested inside `DetailedFinalCostCard`
+  (used on Painting/Insulation/Resources/Additional) shows each scope's *pre-markup* subtotal,
+  while the same card's "Detailed Final Cost" table just above it shows the *post-markup* TOTAL
+  DUE — two legitimately different numbers sitting close together, reading as an inconsistency.
+  Added a `showScopeSummary` prop (default `true`, unchanged elsewhere) and set it `false`
+  specifically on **Painting** and **Insulation** (the two pages named). Scaffolding was also
+  named but doesn't currently render this component at all — nothing to change there.
+- Checked whether `SummaryTab.tsx`'s Grand Total needed to be repointed at "Detailed Final Cost"
+  as requested — it already calls the same `calcSectionTotal()` function `DetailedFinalCostCard`
+  uses (via `calcGrandTotal()`), just applied once across the combined project subtotal rather
+  than per-section. Mathematically equivalent for percentage-based overhead/profit/contingency/
+  VAT, so no source-of-truth change was actually needed — confirmed by reading the calculation
+  code, not assumed.
+
+---
+
+
+
+Addresses feedback that the interface felt visually flat/confusing — section headers (the title
+bar above every data table: Painting Items, Painting System Library, Employee Directory, Resources,
+etc.) now use a solid navy-900 background matching the sidebar, instead of plain white, giving
+much clearer visual separation between sections.
+
+### Changed
+- `SectionCard` (`FormField.tsx`) — the single shared component behind these headers across the
+  whole app (9 files use it) — header background changed to `bg-navy-900`, title text to white,
+  subtitle/icon/chevron to a light navy tone for readability against the dark background.
+- Fixed 4 contrast issues this surfaced: a few `action` buttons inside these headers used the
+  `ghost` variant (dark gray text, meant for light backgrounds) or `text-gray-300` icon buttons,
+  both of which would have been hard to read against the new dark header. Switched those specific
+  instances to `secondary` (white background, works on any color behind it) or a light navy tone
+  — `SummaryTab.tsx`, `PaintingTab.tsx`, `LibraryTab.tsx`, `AdditionalTab.tsx`. Other `ghost`
+  buttons elsewhere in the app (modal footers, list rows) sit on white backgrounds already and
+  were left untouched — that's correct there, only the header-specific ones needed changing.
+
+### Verified
+Rendered the exact header markup/colors standalone in a headless browser to visually confirm
+contrast before shipping, rather than assuming from the class names alone.
+
+---
+
+
+
+Closes the gap where creating an org invite had no way to actually hand it to someone unless you'd
+separately deployed the `invite-org-member` edge function.
+
+### Added
+- `orgService.ts`: `inviteToOrg()` now returns the created invite's token + a ready-to-share link
+  (`inviteAcceptanceLink()`, built from `window.location.origin` so it's correct on any
+  deployment — production, preview, or localhost — without hardcoding a domain). `listOrgInvites()`
+  now also selects `token` (safe: RLS already restricts reading `org_invites` rows to that org's
+  own admins/super_admins — the only people who should be able to see and share the link anyway).
+- `OrganizationsPanel.tsx`: right after creating an invite, shows the link in a copyable field
+  immediately; every pending invite in the list also gets its own copy-link button. Works with
+  zero additional setup — no edge function deployment required for this path.
+
+---
+
+
 
 Fixed a serious bug where the app could freeze the entire browser (reported by a user as
 "hangs the entire computer") on the login screen, before any sign-in attempt.

@@ -21,7 +21,7 @@ const TIPS = [
 ];
 
 export const WelcomeModal: React.FC = () => {
-  const { showWelcome, dismissWelcome, currentUser } = useStore();
+  const { showWelcome, dismissWelcome, currentUser, openGettingStarted } = useStore();
   const { theme, themeId, setTheme } = useTheme();
   const [step, setStep] = useState<'welcome' | 'theme'>('welcome');
   const [dontShow, setDontShow] = useState(false);
@@ -29,8 +29,8 @@ export const WelcomeModal: React.FC = () => {
   if (!showWelcome || !currentUser) return null;
 
   const handleGetStarted = () => {
-    if (dontShow) dismissWelcome();
-    else dismissWelcome();
+    dismissWelcome();
+    openGettingStarted(0);
   };
 
   return (

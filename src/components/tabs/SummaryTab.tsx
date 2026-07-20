@@ -157,7 +157,7 @@ export const SummaryTab: React.FC = () => {
       {/* What-if sliders */}
       {canSliders&&(
         <SectionCard title="What-If Analysis" subtitle="Scenario modelling" accent="amber"
-          action={isWhatIfActive&&<Button variant="ghost" size="xs" onClick={resetWhatIf}>Reset</Button>}
+          action={isWhatIfActive&&<Button variant="secondary" size="xs" onClick={resetWhatIf}>Reset</Button>}
         >
           {isWhatIfActive&&<div className="mb-2 px-2 py-1.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700">⚠ Scenario mode active</div>}
           <div className="space-y-3">

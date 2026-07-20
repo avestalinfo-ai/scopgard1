@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { useStore } from '../../store';
 import { useTabProgress } from './Navigation';
 import {
-  WORKFLOW_STEPS, TOTAL_WORKFLOW_STEPS, stepFor, isWorkflowStep,
+  WORKFLOW_STEPS, TOTAL_WORKFLOW_STEPS, stepFor, isWorkflowStep, progressTabsFor,
   WORKSPACE_ITEMS,
 } from '../../config/workflow';
 import type { TabId } from '../../types';
@@ -19,7 +19,7 @@ export const WorkflowChrome: React.FC<Props> = ({ tabId, children }) => {
 };
 
 const StepChrome: React.FC<Props> = ({ tabId, children }) => {
-  const { setTab } = useStore();
+  const { setTab, openGettingStarted } = useStore();
   const progress = useTabProgress();
   const [justSaved, setJustSaved] = useState(false);
 
@@ -31,6 +31,15 @@ const StepChrome: React.FC<Props> = ({ tabId, children }) => {
   const isDone = step.pages.some(p => progress[p.id] === 'done' || progress[p.id] === 'always');
   const hasSubPages = step.pages.length > 1;
 
+  // Wizard-kind steps (currently only "Getting Started") have no routable
+  // page of their own — going "back" to one means reopening the popup at
+  // its last page (Manpower & Resources), not navigating to a TabId.
+  const goToStep = (target: typeof prevStep) => {
+    if (!target) return;
+    if (target.kind === 'wizard') openGettingStarted(3);
+    else setTab(target.pages[0].id);
+  };
+
   const handleSaveAndContinue = () => {
     // The store already persists on every change (zustand `persist` +
     // IndexedDB write-through — see store/index.ts), so there's no separate
@@ -38,7 +47,7 @@ const StepChrome: React.FC<Props> = ({ tabId, children }) => {
     // before moving them forward.
     setJustSaved(true);
     window.setTimeout(() => setJustSaved(false), 1200);
-    if (nextStep) setTab(nextStep.pages[0].id);
+    if (nextStep) goToStep(nextStep);
   };
 
   return (
@@ -47,7 +56,7 @@ const StepChrome: React.FC<Props> = ({ tabId, children }) => {
       <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 pt-3 pb-2.5">
         {prevStep && (
           <button
-            onClick={() => setTab(prevStep.pages[0].id)}
+            onClick={() => goToStep(prevStep)}
             className="inline-flex items-center gap-1 text-xs font-medium text-navy-500 hover:text-navy-700 mb-1.5"
           >
             <ChevronLeft className="w-3.5 h-3.5" /> Back to {prevStep.label}
@@ -97,7 +106,7 @@ const StepChrome: React.FC<Props> = ({ tabId, children }) => {
       {/* Previous / Save & Continue */}
       <div className="flex-shrink-0 bg-white border-t border-gray-100 px-4 py-2.5 flex items-center justify-between gap-3">
         <button
-          onClick={() => prevStep && setTab(prevStep.pages[0].id)}
+          onClick={() => goToStep(prevStep)}
           disabled={!prevStep}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 hover:text-gray-800 disabled:opacity-0 disabled:pointer-events-none px-3 py-2 rounded-lg hover:bg-gray-50"
         >
@@ -128,18 +137,18 @@ const StepChrome: React.FC<Props> = ({ tabId, children }) => {
 };
 
 const WorkspaceChrome: React.FC<Props> = ({ tabId, children }) => {
-  const { setTab } = useStore();
+  const { setTab, openGettingStarted } = useStore();
   const progress = useTabProgress();
   const item = WORKSPACE_ITEMS.find(w => w.id === tabId);
   // Jump back into wherever the guided flow left off: first incomplete step,
   // or step 1 if everything's already done.
-  const resumeStep = WORKFLOW_STEPS.find(s => !s.pages.some(p => progress[p.id] === 'done' || progress[p.id] === 'always')) ?? WORKFLOW_STEPS[0];
+  const resumeStep = WORKFLOW_STEPS.find(s => !progressTabsFor(s).some(id => progress[id] === 'done' || progress[id] === 'always')) ?? WORKFLOW_STEPS[0];
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 pt-3 pb-2.5">
         <button
-          onClick={() => setTab(resumeStep.pages[0].id)}
+          onClick={() => resumeStep.kind === 'wizard' ? openGettingStarted(0) : setTab(resumeStep.pages[0].id)}
           className="inline-flex items-center gap-1 text-xs font-medium text-navy-500 hover:text-navy-700 mb-1.5"
         >
           <ChevronLeft className="w-3.5 h-3.5" /> Back to workflow ({resumeStep.label})

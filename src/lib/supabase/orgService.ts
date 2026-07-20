@@ -34,6 +34,7 @@ export interface OrgInvite {
   org_id: string;
   email: string;
   role: OrgRole;
+  token: string;
   status: 'pending' | 'accepted' | 'revoked' | 'expired';
   created_at: string;
   expires_at: string;
@@ -83,7 +84,7 @@ export async function listOrgInvites(orgId: string): Promise<OrgInvite[]> {
   const client = requireClient();
   const { data, error } = await client
     .from('org_invites')
-    .select('id, org_id, email, role, status, created_at, expires_at')
+    .select('id, org_id, email, role, token, status, created_at, expires_at')
     .eq('org_id', orgId)
     .order('created_at', { ascending: false });
   if (error) throw error;
@@ -99,10 +100,26 @@ export async function listOrgInvites(orgId: string): Promise<OrgInvite[]> {
  * without deploying that function still creates a valid, acceptable invite
  * — you'd just need to share the link manually in the meantime.
  */
-export async function inviteToOrg(orgId: string, email: string, role: OrgRole = 'member'): Promise<void> {
+/**
+ * Builds the shareable acceptance link for a pending invite — this is what
+ * an admin copies and sends manually if the invite-org-member edge function
+ * isn't deployed (see its doc comment). Uses the current origin, so it works
+ * correctly on any deployment (production, preview, localhost) without
+ * hardcoding a domain.
+ */
+export function inviteAcceptanceLink(token: string): string {
+  return `${window.location.origin}/?invite=${token}`;
+}
+
+export async function inviteToOrg(orgId: string, email: string, role: OrgRole = 'member'): Promise<{ token: string; link: string }> {
   const client = requireClient();
-  const { error } = await client.from('org_invites').insert({ org_id: orgId, email: email.trim().toLowerCase(), role });
+  const { data, error } = await client
+    .from('org_invites')
+    .insert({ org_id: orgId, email: email.trim().toLowerCase(), role })
+    .select('token')
+    .single();
   if (error) throw error;
+  return { token: data.token, link: inviteAcceptanceLink(data.token) };
 }
 
 export async function revokeOrgInvite(inviteId: string): Promise<void> {

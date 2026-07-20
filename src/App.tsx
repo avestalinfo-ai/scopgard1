@@ -18,6 +18,7 @@ import { GlobalSettings } from './components/GlobalSettings';
 import { GlobalSearch } from './components/shared/GlobalSearch';
 import { SetupStep } from './components/tabs/SetupStep';
 import { PaintingSystemsStep } from './components/tabs/PaintingSystemsStep';
+import { GettingStartedWizard } from './components/shared/GettingStartedWizard';
 import { OrganizationsPanel } from './components/settings/OrganizationsPanel';
 import { acceptOrgInvite } from './lib/supabase/orgService';
 import { PaintingTab } from './components/tabs/PaintingTab';
@@ -127,7 +128,7 @@ function AppInner() {
     if (ctrl && e.key === 'p') { e.preventDefault(); setTab('summary'); }
     if (ctrl && e.key === 'k') { e.preventDefault(); setSearchOpen(true); }
     if (!ctrl && !e.altKey && !e.shiftKey && !inField) {
-      const tabs: TabId[] = ['setup','dashboard','painting','systems','insulation','resources','additional','scaffolding','summary','progress','library','team','org','hr','activity','preferences'];
+      const tabs: TabId[] = ['dashboard','systems','additional','scaffolding','summary','progress','library','team','org','hr','activity','preferences'];
       const idx = parseInt(e.key) - 1;
       if (idx >= 0 && idx < tabs.length) setTab(tabs[idx]);
     }
@@ -163,6 +164,7 @@ function AppInner() {
       <ProjectSaveConflictModal />
       <GlobalSettings />
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <GettingStartedWizard />
 
       {/* Left sidebar — persistent guided-workflow nav on desktop, drawer on mobile */}
       <Sidebar mobileOpen={mobileSidebarOpen} onMobileOpenChange={setMobileSidebarOpen} />

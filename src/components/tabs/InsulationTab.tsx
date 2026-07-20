@@ -301,6 +301,7 @@ export const InsulationTab: React.FC = () => {
       totalArea={totArea}
       totalManDays={totManDays}
       scopeRows={scopeSummary}
+      showScopeSummary={false}
       lines={[
         ...(totInsulMat > 0 ? [{ label: 'Insulation Material', value: totInsulMat }] : []),
         ...(totConvection > 0 ? [{ label: 'Convection Layer', value: totConvection }] : []),

@@ -31,10 +31,20 @@ interface Props {
   areaUnit?: string;
   onGeneratePDF?: () => void;
   generateButton?: React.ReactNode;
+  /**
+   * Scope Summary shows each scope's PRE-markup subtotal — deliberately not
+   * the same number as this card's own TOTAL DUE (which includes overhead/
+   * profit/contingency/VAT). Shown together, that reads as an inconsistency
+   * rather than the two different-but-correct figures they are, so it's
+   * off by default on pages where that confusion showed up. The Summary
+   * page's Grand Total already sources from the same calcSectionTotal()
+   * this card uses — nothing about totals sourcing needed to change there.
+   */
+  showScopeSummary?: boolean;
 }
 
 export const DetailedFinalCostCard: React.FC<Props> = ({
-  title, invoiceNumber, lines, totalArea, totalManDays, scopeRows, areaUnit = 'm²', generateButton,
+  title, invoiceNumber, lines, totalArea, totalManDays, scopeRows, areaUnit = 'm²', generateButton, showScopeSummary = true,
 }) => {
   const { fmt } = useApp();
   const grand = lines.find(l => l.emphasis)?.value ?? lines.reduce((s, l) => s + l.value, 0);
@@ -86,7 +96,7 @@ export const DetailedFinalCostCard: React.FC<Props> = ({
       </div>
 
       {/* Scope Summary — cost attributable to each scope within this section */}
-      {scopeRows.length > 0 && (
+      {showScopeSummary && scopeRows.length > 0 && (
         <div className="border-t border-gray-100 p-3">
           <p className="text-xs font-semibold text-gray-700 mb-1.5">Scope Summary</p>
           <table className="w-full">

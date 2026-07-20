@@ -1,5 +1,5 @@
 import {
-  ClipboardList, PaintBucket, Layers, Users, Construction,
+  ClipboardList, PaintBucket, Construction,
   BarChart3, FolderOpen, LayoutDashboard, UsersRound,
   UserCog, Settings, Building2,
 } from 'lucide-react';
@@ -22,11 +22,27 @@ export interface WorkflowStep {
   /** Permission gate — if provided and `can(permission)` is false, the step is hidden. */
   permission?: PermissionKey;
   /**
-   * One or more existing pages/tabs shown under this step. A step with more
-   * than one page renders a sub-tab bar (see WorkflowChrome) so you can move
-   * between e.g. Painting and Insulation without leaving "Step 2 of 7".
+   * 'page'   — a normal full-page step, navigated to via setTab(). Renders
+   *            with the standard step chrome (progress bar, Previous/Next).
+   * 'wizard' — opens the Getting Started popup wizard instead of navigating.
+   *            Its sub-steps (Setup, Define Scope, Assign Team, Manpower &
+   *            Resources) live inside that modal, not as separate pages —
+   *            see GettingStartedWizard.tsx.
+   */
+  kind: 'page' | 'wizard';
+  /**
+   * For 'page' steps: the actual pages/tabs shown under this step (>1 means
+   * a sub-tab bar renders — see WorkflowChrome). For 'wizard' steps: empty,
+   * since nothing here is independently routable.
    */
   pages: WorkflowPage[];
+  /**
+   * Which TabIds' progress ('done'/'always' in useTabProgress()) determine
+   * this step's completion checkmark. Defaults to `pages`' ids when omitted
+   * — only needed when a step (like the wizard) tracks progress on TabIds
+   * that aren't part of its own `pages` routing list.
+   */
+  progressTabs?: TabId[];
 }
 
 export interface WorkspaceItem {
@@ -38,61 +54,49 @@ export interface WorkspaceItem {
 }
 
 // ─── THE GUIDED ESTIMATION WORKFLOW ────────────────────────────────────────────
-// Matches the 7-step example in the spec 1:1 (grouping existing tabs under a
-// step where the spec names one step but the app has more than one existing
-// page for it — e.g. "Scope Definition" covers both Painting and Insulation).
-// This is the single source of truth: sidebar order, the Previous/Next
-// buttons, and the top progress bar all read from it.
+// Single source of truth: sidebar order, the Previous/Next buttons, and the
+// top progress bar all read from it.
 export const WORKFLOW_STEPS: WorkflowStep[] = [
   {
-    id: 'setup', step: 1, label: 'Project Setup', shortLabel: 'Setup',
-    description: 'Company basics, currency, dates & markup rates',
+    id: 'getting-started', step: 1, label: 'Getting Started', shortLabel: 'Start',
+    description: 'Setup, scope, team & resources — one guided popup',
     icon: ClipboardList,
-    pages: [{ id: 'setup', label: 'Project Setup' }],
+    kind: 'wizard',
+    pages: [],
+    progressTabs: ['setup', 'painting', 'insulation', 'resources'],
   },
   {
-    id: 'scope-definition', step: 2, label: 'Scope Definition', shortLabel: 'Scope',
-    description: 'Scopes, painting & insulation items, inclusion toggles',
-    icon: Layers,
-    pages: [
-      { id: 'painting', label: 'Painting' },
-      { id: 'insulation', label: 'Insulation' },
-    ],
-  },
-  {
-    id: 'painting-systems', step: 3, label: 'Painting Systems', shortLabel: 'Systems',
+    id: 'painting-systems', step: 2, label: 'Painting Systems', shortLabel: 'Systems',
     description: 'Coating build-ups used by Painting scope items',
     icon: PaintBucket,
+    kind: 'page',
     pages: [{ id: 'systems', label: 'Painting Systems' }],
   },
   {
-    id: 'resources', step: 4, label: 'Resources & Teams', shortLabel: 'Resources',
-    description: 'Discipline resourcing across the project',
-    icon: Users,
-    pages: [{ id: 'resources', label: 'Resources & Teams' }],
-  },
-  {
-    id: 'scaffolding-additional', step: 5, label: 'Scaffolding / Additional', shortLabel: 'Scaffolding',
+    id: 'scaffolding-additional', step: 3, label: 'Scaffolding / Additional', shortLabel: 'Scaffolding',
     description: 'Scaffold scenarios and any other scopes outside the core disciplines',
     icon: Construction,
+    kind: 'page',
     pages: [
       { id: 'scaffolding', label: 'Scaffolding' },
       { id: 'additional', label: 'Additional' },
     ],
   },
   {
-    id: 'analysis-summary', step: 6, label: 'Analysis & Summary', shortLabel: 'Summary',
+    id: 'analysis-summary', step: 4, label: 'Analysis & Summary', shortLabel: 'Summary',
     description: 'Costs, charts, KPIs, EVM & baseline analysis',
     icon: BarChart3,
+    kind: 'page',
     pages: [
       { id: 'summary', label: 'Summary' },
       { id: 'progress', label: 'EVM & Baseline' },
     ],
   },
   {
-    id: 'reports-export', step: 7, label: 'Reports & Export', shortLabel: 'Reports',
+    id: 'reports-export', step: 5, label: 'Reports & Export', shortLabel: 'Reports',
     description: 'PDF/Excel, invoices, project history & activity log',
     icon: FolderOpen,
+    kind: 'page',
     pages: [
       { id: 'library', label: 'Library & Export' },
       { id: 'activity', label: 'Activity Log' },
@@ -105,7 +109,9 @@ export const TOTAL_WORKFLOW_STEPS = WORKFLOW_STEPS.length;
 // ─── NON-LINEAR WORKSPACE AREAS ────────────────────────────────────────────────
 // These don't belong to a single ordered pipeline (you might check the
 // Dashboard at any point), so they get their own sidebar section without
-// step numbering, but the same "one focused page" treatment.
+// step numbering, but the same "one focused page" treatment. Team stays
+// here too (in addition to being the wizard's "Assign Team" step) so it's
+// still quickly reachable for a one-off edit without reopening the wizard.
 export const WORKSPACE_ITEMS: WorkspaceItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'team', label: 'Team', icon: UsersRound, anyPermissions: ['manageTeam', 'viewTeam'] },
@@ -126,7 +132,7 @@ export function getVisibleWorkspaceItems(can: (p: PermissionKey) => boolean): Wo
   });
 }
 
-/** Finds the step that contains the given page (TabId), or -1. */
+/** Finds the step that contains the given page (TabId) as a routable page — NOT progressTabs. */
 export function stepIndexFor(tab: TabId): number {
   return WORKFLOW_STEPS.findIndex(s => s.pages.some(p => p.id === tab));
 }
@@ -137,4 +143,9 @@ export function stepFor(tab: TabId): WorkflowStep | null {
 
 export function isWorkflowStep(tab: TabId): boolean {
   return stepIndexFor(tab) !== -1;
+}
+
+/** A step's own progress-tracking TabIds — progressTabs if set, else its routable pages. */
+export function progressTabsFor(step: WorkflowStep): TabId[] {
+  return step.progressTabs ?? step.pages.map(p => p.id);
 }

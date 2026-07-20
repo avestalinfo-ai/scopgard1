@@ -361,17 +361,29 @@ wrangler pages deploy dist --project-name=scopgard
 
 ## 12. Workflow Guide
 
-The estimation flow is a linear, 8-step sequence — see the sidebar's "Estimation Workflow"
-section, which shows live completion (n/8) and a progress bar. **Setup → Painting → Insulation →
-Resources → Scaffolding → Additional → Summary → Reports.** Each step has Previous / Save &
-Continue controls at the bottom; nothing about the step order is enforced server-side — you can
-jump to any step directly via the sidebar, the guided flow is a navigation aid, not a gate.
+The guided estimation flow has two parts now:
 
-Everything else (Dashboard, Progress, Team, Organizations, HR, Activity Log, Preferences) lives in
-the sidebar's non-linear **Workspace** section below the workflow, since you might check any of
-those at any point rather than as one pipeline. Each of those pages has a "back to workflow" link
-that jumps to wherever you last left off (the first incomplete step, or step 1 if everything's
-done).
+**1. Getting Started (popup wizard)** — Sidebar step 1. Clicking it opens a modal wizard with four
+pages: **Setup → Define Scope (Painting/Insulation) → Assign Team → Manpower & Resources**, each
+with Back/Next. These aren't separate full pages anymore — they're a self-contained popup sequence
+(`GettingStartedWizard.tsx`), reusing the same `SetupStep` / `PaintingTab` / `InsulationTab` /
+`TeamTab` / `ResourcesTab` components as before, just embedded in a dialog instead of routed as
+individual pages. Finishing the wizard takes you straight to Analysis & Summary — the page that
+pulls everything together into costs, charts, and KPIs.
+
+**2. The remaining 4 sidebar steps are still normal full pages**, same as before: **Painting
+Systems → Scaffolding/Additional → Analysis & Summary → Reports & Export.** Each has Previous /
+Save & Continue controls; "Previous" from Painting Systems reopens the wizard at its last page
+rather than navigating to a page, since step 1 isn't a page. Sidebar shows live completion (n/5)
+and a progress bar. Nothing about the order is enforced server-side — the guided flow is a
+navigation aid, not a gate.
+
+Everything else (Dashboard, Team, Organizations, HR, Preferences) lives in the sidebar's
+non-linear **Workspace** section below the workflow. Team is deliberately in both places — it's
+"Assign Team" inside the wizard, and also a standalone Workspace item for a quick edit later
+without reopening the whole wizard. Each Workspace page has a "back to workflow" link that jumps
+to wherever you last left off (the wizard, if Setup/Scope/Resources aren't all done yet; otherwise
+the first incomplete full-page step).
 
 HR (Workspace → HR) has its own internal guided sub-flow, independent of the main workflow:
 Employee Directory → Teams → Leave → Certifications → Org Chart → Designations, then Compliance

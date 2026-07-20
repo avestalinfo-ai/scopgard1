@@ -3,18 +3,18 @@ import { Menu, X, Check, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useStore } from '../../store';
 import { useTabProgress } from './Navigation';
 import {
-  TOTAL_WORKFLOW_STEPS, getVisibleWorkflowSteps, getVisibleWorkspaceItems,
+  TOTAL_WORKFLOW_STEPS, getVisibleWorkflowSteps, getVisibleWorkspaceItems, progressTabsFor,
   type WorkflowStep,
 } from '../../config/workflow';
 import type { TabId } from '../../types';
 
 /**
- * A grouped step is "done" if any of its pages report done/always — e.g.
- * Scope Definition (Painting + Insulation) shouldn't block progress just
- * because a project legitimately has no insulation scope.
+ * A grouped step is "done" if any of its progress-tracked TabIds report
+ * done/always — e.g. the wizard shouldn't block progress just because a
+ * project legitimately has no insulation scope.
  */
 function isStepDone(step: WorkflowStep, progress: Record<TabId, string>): boolean {
-  return step.pages.some(p => progress[p.id] === 'done' || progress[p.id] === 'always');
+  return progressTabsFor(step).some(id => progress[id] === 'done' || progress[id] === 'always');
 }
 
 /** How many workflow steps are "done" — drives the overall progress bar / %. */
@@ -55,13 +55,14 @@ interface SidebarBodyProps {
 }
 
 const SidebarBody: React.FC<SidebarBodyProps> = ({ activeTab, setTab, collapsed, onNavigate }) => {
-  const { can } = useStore();
+  const { can, openGettingStarted } = useStore();
   const progress = useTabProgress();
   const steps = getVisibleWorkflowSteps(can);
   const workspaceItems = getVisibleWorkspaceItems(can);
   const { doneCount, total, percent } = useWorkflowCompletion();
 
   const go = (id: TabId) => { setTab(id); onNavigate?.(); };
+  const openWizard = () => { openGettingStarted(0); onNavigate?.(); };
 
   return (
     <div className="flex flex-col h-full">
@@ -88,14 +89,16 @@ const SidebarBody: React.FC<SidebarBodyProps> = ({ activeTab, setTab, collapsed,
       <nav className={`flex-1 overflow-y-auto py-2 space-y-0.5 ${collapsed ? 'px-1.5' : 'px-2'}`}>
         {steps.map(step => {
           const Icon = step.icon;
-          const isActive = step.pages.some(p => p.id === activeTab);
+          const isActive = step.kind === 'wizard'
+            ? progressTabsFor(step).includes(activeTab)
+            : step.pages.some(p => p.id === activeTab);
           const isDone = isStepDone(step, progress);
           return (
             <NavRow
               key={step.id}
               active={isActive}
               collapsed={collapsed}
-              onClick={() => go(step.pages[0].id)}
+              onClick={() => step.kind === 'wizard' ? openWizard() : go(step.pages[0].id)}
               icon={<Icon className="w-4 h-4" strokeWidth={1.75} />}
               label={`${step.step}. ${step.label}`}
               trailing={isDone

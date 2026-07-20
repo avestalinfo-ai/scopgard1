@@ -96,8 +96,8 @@ export const AdditionalTab: React.FC = () => {
             action={<div className="flex items-center gap-2">
               {canEdit&&<Toggle checked={scope.included} onChange={()=>toggleAdditionalScope(scope.id)}/>}
               {canEdit&&<div className="flex gap-1">
-                <button onClick={()=>openEditScope(scope)} className="p-1 text-gray-300 hover:text-navy-600 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
-                <button onClick={()=>deleteAdditionalScope(scope.id)} className="p-1 text-gray-300 hover:text-red-500 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg></button>
+                <button onClick={()=>openEditScope(scope)} className="p-1 text-navy-300 hover:text-white rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+                <button onClick={()=>deleteAdditionalScope(scope.id)} className="p-1 text-navy-300 hover:text-red-400 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg></button>
               </div>}
             </div>}
           >

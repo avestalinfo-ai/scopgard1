@@ -75,6 +75,13 @@ interface Store extends AppState {
   isCloudMode: () => boolean;
   // Navigation
   setTab: (tab: TabId) => void;
+  // Getting Started wizard (popup sequence: Setup -> Define Scope -> Assign
+  // Team -> Manpower & Resources). Not persisted — always closed on reload.
+  gettingStartedOpen: boolean;
+  gettingStartedStep: number; // 0-3
+  openGettingStarted: (atStep?: number) => void;
+  closeGettingStarted: () => void;
+  setGettingStartedStep: (step: number) => void;
   // Project
   updateMeta: (meta: Partial<ProjectMeta>) => void;
   updateSetup: (setup: Partial<ProjectSetup>) => void;
@@ -265,7 +272,7 @@ interface Store extends AppState {
 export const useStore = create<Store>()(
   persist(
     (set, get) => ({
-      currentUser:null, activeTab:'painting' as TabId,
+      currentUser:null, activeTab:'summary' as TabId,
       project:buildBlankProject(), snapshots:[], projectLibrary:[],
       tabTemplates:[],
       librarySearchQuery:'', libraryStatusFilter:'all',
@@ -343,6 +350,12 @@ export const useStore = create<Store>()(
         void logUsageEvent(currentUser, 'tab_view', project.meta.id, { tab });
       },
 
+      gettingStartedOpen: false,
+      gettingStartedStep: 0,
+      openGettingStarted: (atStep = 0) => set({ gettingStartedOpen: true, gettingStartedStep: atStep }),
+      closeGettingStarted: () => set({ gettingStartedOpen: false }),
+      setGettingStartedStep: (step) => set({ gettingStartedStep: step }),
+
       // Project meta + setup — synced both ways
       updateMeta: (meta) => set(s=>({ project:{ ...s.project, meta:{ ...s.project.meta, ...meta, updatedAt:now() } } })),
       updateSetup: (setup) => set(s=>({
@@ -370,13 +383,13 @@ export const useStore = create<Store>()(
       updateMarkup: (oh,pr,co) => set(s=>({ project:{ ...s.project, overheadPercent:oh??s.project.overheadPercent, profitPercent:pr??s.project.profitPercent, contingencyPercent:co??s.project.contingencyPercent } })),
       updateVAT: (v,e) => set(s=>({ project:{ ...s.project, vatPercent:v, vatEnabled:e, setup:{ ...s.project.setup, vatPercent:v, vatEnabled:e } } })),
       updateWastage: (w) => set(s=>({ project:{ ...s.project, wastagePercent:w, setup:{ ...s.project.setup, wastagePercent:w } } })),
-      newProject: (blank=false) => set({ project: blank ? buildBlankProject() : buildSampleProject(), snapshots:[], activeTab:'painting', whatIf:DEFAULT_WHATIF, projectSyncBaseline: null, projectSaveConflict: null }),
+      newProject: (blank=false) => set({ project: blank ? buildBlankProject() : buildSampleProject(), snapshots:[], activeTab:'summary', whatIf:DEFAULT_WHATIF, projectSyncBaseline: null, projectSaveConflict: null }),
       // Loads the full demo dataset — project AND org-level HR data (users,
       // employees, designations, teams, leave, certifications, sign-offs,
       // progress logs) — so every tab has something to look at for testing.
       // Fictitious data throughout, per the Beta Terms §4.
       loadSampleProject: () => set({
-        project: buildSampleProject(), snapshots:[], activeTab:'painting',
+        project: buildSampleProject(), snapshots:[], activeTab:'summary',
         whatIf:DEFAULT_WHATIF, projectSyncBaseline: null, projectSaveConflict: null,
         users:DEFAULT_USERS, employees:DEFAULT_EMPLOYEES, teams:DEFAULT_TEAMS,
         leaveRequests:DEFAULT_LEAVE_REQUESTS, certifications:DEFAULT_CERTIFICATIONS,
@@ -388,7 +401,7 @@ export const useStore = create<Store>()(
       // single bootstrap Admin profile so local/demo-mode sign-in still
       // has a profile to select.
       loadBlankProject: () => set({
-        project: buildBlankProject(), snapshots:[], activeTab:'painting',
+        project: buildBlankProject(), snapshots:[], activeTab:'summary',
         whatIf:DEFAULT_WHATIF, projectSyncBaseline: null, projectSaveConflict: null,
         users:BLANK_USERS, employees:BLANK_EMPLOYEES, teams:BLANK_TEAMS,
         leaveRequests:BLANK_LEAVE_REQUESTS, certifications:BLANK_CERTIFICATIONS,
@@ -682,7 +695,7 @@ export const useStore = create<Store>()(
           let full = isCloudConfigured() ? await pullCloudProject(id) : null;
           if (!full) full = (await getProject(id)) ?? null;
           if (!full) { set({ storageError: `Project could not be found in storage.` }); return; }
-          set({ project: full, activeTab:'painting', whatIf:DEFAULT_WHATIF, projectSyncBaseline: full.meta.updatedAt, projectSaveConflict: null });
+          set({ project: full, activeTab:'summary', whatIf:DEFAULT_WHATIF, projectSyncBaseline: full.meta.updatedAt, projectSaveConflict: null });
           await get().refreshSnapshots();
         } catch (err) {
           set({ storageError: err instanceof Error ? err.message : 'Failed to open project.' });

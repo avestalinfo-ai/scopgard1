@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Building2, Plus, UserPlus, Trash2, Shield, Crown, X } from 'lucide-react';
+import { Building2, Plus, UserPlus, Trash2, Shield, Crown, X, Copy, Check, Link2 } from 'lucide-react';
 import { isCloudConfigured } from '../../lib/supabase/client';
 import {
   listMyOrganizations, createOrganization, listOrgMembers, listOrgInvites,
-  inviteToOrg, revokeOrgInvite, updateOrgMemberRole, removeOrgMember,
+  inviteToOrg, revokeOrgInvite, updateOrgMemberRole, removeOrgMember, inviteAcceptanceLink,
   type OrgMembership, type OrgMember, type OrgInvite, type OrgRole,
 } from '../../lib/supabase/orgService';
 import { useStore } from '../../store';
@@ -29,6 +29,19 @@ export const OrganizationsPanel: React.FC = () => {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<OrgRole>('member');
   const [inviting, setInviting] = useState(false);
+  const [justCreatedLink, setJustCreatedLink] = useState<{ email: string; link: string } | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const copyToClipboard = async (text: string, id: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId(prev => (prev === id ? null : prev)), 1800);
+    } catch {
+      // Clipboard API can fail on non-HTTPS/permission-denied contexts —
+      // the link text is still visible and selectable either way.
+    }
+  };
 
   const activeOrg = orgs.find(o => o.id === activeOrgId) ?? null;
   const canManage = activeOrg && (activeOrg.my_role === 'admin' || activeOrg.my_role === 'super_admin');
@@ -90,7 +103,8 @@ export const OrganizationsPanel: React.FC = () => {
     if (!activeOrgId || !inviteEmail.trim()) return;
     setInviting(true); setError(null);
     try {
-      await inviteToOrg(activeOrgId, inviteEmail.trim(), inviteRole);
+      const { link } = await inviteToOrg(activeOrgId, inviteEmail.trim(), inviteRole);
+      setJustCreatedLink({ email: inviteEmail.trim(), link });
       setInviteEmail('');
       await refreshOrgDetail(activeOrgId);
     } catch (e: any) {
@@ -194,21 +208,56 @@ export const OrganizationsPanel: React.FC = () => {
                   options={[{ value: 'member', label: 'Member' }, { value: 'admin', label: 'Admin' }]} />
                 <Button onClick={handleInvite} disabled={inviting || !inviteEmail.trim()}>Invite</Button>
               </div>
+
+              {justCreatedLink && (
+                <div className="mt-3 bg-teal-50 border border-teal-200 rounded-lg px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <p className="text-xs font-semibold text-teal-800 flex items-center gap-1.5">
+                      <Link2 className="w-3.5 h-3.5" /> Invite created for {justCreatedLink.email}
+                    </p>
+                    <button onClick={() => setJustCreatedLink(null)} className="text-teal-400 hover:text-teal-600"><X className="w-3.5 h-3.5" /></button>
+                  </div>
+                  <p className="text-[11px] text-teal-700 mb-2">
+                    Copy this link and send it to them directly (works right now, no email setup needed):
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <input readOnly value={justCreatedLink.link} onFocus={e => e.target.select()}
+                      className="flex-1 text-[11px] font-mono bg-white border border-teal-200 rounded px-2 py-1.5 text-gray-700" />
+                    <button
+                      onClick={() => copyToClipboard(justCreatedLink.link, 'just-created')}
+                      className="flex-shrink-0 inline-flex items-center gap-1 text-[11px] font-medium bg-teal-600 hover:bg-teal-700 text-white px-2.5 py-1.5 rounded"
+                    >
+                      {copiedId === 'just-created' ? <><Check className="w-3 h-3" /> Copied</> : <><Copy className="w-3 h-3" /> Copy</>}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {invites.length > 0 && (
                 <div className="mt-3 space-y-1.5">
                   {invites.map(inv => (
-                    <div key={inv.id} className="flex items-center justify-between text-xs bg-gray-50 rounded-lg px-3 py-1.5">
-                      <span className="text-gray-600">{inv.email} <span className="text-gray-400">· {ROLE_BADGE[inv.role].label} · pending</span></span>
-                      <button onClick={() => revokeOrgInvite(inv.id).then(() => refreshOrgDetail(activeOrg.id))} className="text-gray-400 hover:text-red-500">
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                    <div key={inv.id} className="flex items-center justify-between text-xs bg-gray-50 rounded-lg px-3 py-1.5 gap-2">
+                      <span className="text-gray-600 truncate">{inv.email} <span className="text-gray-400">· {ROLE_BADGE[inv.role].label} · pending</span></span>
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        <button
+                          onClick={() => copyToClipboard(inviteAcceptanceLink(inv.token), inv.id)}
+                          title="Copy invite link"
+                          className="text-gray-400 hover:text-teal-600 p-1"
+                        >
+                          {copiedId === inv.id ? <Check className="w-3.5 h-3.5 text-teal-600" /> : <Copy className="w-3.5 h-3.5" />}
+                        </button>
+                        <button onClick={() => revokeOrgInvite(inv.id).then(() => refreshOrgDetail(activeOrg.id))} className="text-gray-400 hover:text-red-500 p-1" title="Revoke invite">
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
               <p className="text-[11px] text-gray-400 mt-2">
-                This creates a pending invite immediately. Deploy the <code>invite-org-member</code> edge
-                function (see README_CLOUD.md) to also email it — until then, share the acceptance link manually.
+                Use the copy-link button above to share an invite directly — works immediately, no setup
+                needed. Deploy the <code>invite-org-member</code> edge function (see README_CLOUD.md) if
+                you'd rather it email the invite automatically instead.
               </p>
             </div>
           )}

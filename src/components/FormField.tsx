@@ -200,7 +200,10 @@ export const SectionCard: React.FC<SectionCardProps> = ({
   title, subtitle, icon, action, children, accent = 'teal', collapsible, defaultOpen = true
 }) => {
   const [open, setOpen] = React.useState(defaultOpen);
-  const accentBar = { teal: 'bg-teal-500', navy: 'bg-navy-600', blue: 'bg-blue-500', amber: 'bg-amber-500', green: 'bg-green-500', purple: 'bg-purple-500' }[accent] ?? 'bg-teal-500';
+  // Accent stripe colors, tuned to stay visible against the header's dark
+  // navy background (the plain 'navy' option would nearly vanish there, so
+  // it's brightened relative to the other accents).
+  const accentBar = { teal: 'bg-teal-400', navy: 'bg-navy-300', blue: 'bg-blue-400', amber: 'bg-amber-400', green: 'bg-green-400', purple: 'bg-purple-400' }[accent] ?? 'bg-teal-400';
 
   return (
     <div
@@ -212,22 +215,21 @@ export const SectionCard: React.FC<SectionCardProps> = ({
       }}
     >
       <div
-        className={`flex items-center justify-between px-3.5 py-2.5 ${collapsible ? 'cursor-pointer select-none' : ''}`}
-        style={{ borderBottom: '1px solid var(--color-border, #f3f4f6)' }}
+        className={`flex items-center justify-between px-3.5 py-2.5 bg-navy-900 ${collapsible ? 'cursor-pointer select-none' : ''}`}
         onClick={collapsible ? () => setOpen(o => !o) : undefined}
       >
         <div className="flex items-center gap-2">
           <div className={`w-1 h-5 rounded-full ${accentBar} flex-shrink-0`} />
-          {icon && <span className="text-gray-400">{icon}</span>}
+          {icon && <span className="text-navy-300">{icon}</span>}
           <div>
-            <p className="text-xs font-semibold text-gray-700 leading-none">{title}</p>
-            {subtitle && <p className="text-xs text-gray-400 leading-none mt-0.5">{subtitle}</p>}
+            <p className="text-xs font-semibold text-white leading-none">{title}</p>
+            {subtitle && <p className="text-xs text-navy-300 leading-none mt-0.5">{subtitle}</p>}
           </div>
         </div>
         <div className="flex items-center gap-2">
           {action}
           {collapsible && (
-            <svg className={`w-3.5 h-3.5 text-gray-400 transition-transform ${open ? '' : '-rotate-90'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className={`w-3.5 h-3.5 text-navy-300 transition-transform ${open ? '' : '-rotate-90'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
             </svg>
           )}
