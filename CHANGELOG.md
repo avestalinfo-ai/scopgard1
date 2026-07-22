@@ -1,4 +1,41 @@
-# CHANGELOG — New Shield Logo + Workflow Restructure (Painting reference implementation)
+# CHANGELOG — Hub Pattern Applied to All 4 Disciplines
+
+Replicates the Painting hub pattern (confirmed good) to Insulation, Scaffolding, and Additional
+Scopes — each adapted to its own actual internal structure rather than forced into an identical
+step count, since the four disciplines aren't built the same way underneath.
+
+### Added
+- **`InsulationHub.tsx`** — 5 steps: Setup → Insulation Spec → Add Team → Final Cost Baseline →
+  Cost Breakdown. Same shape as Painting; Insulation's spec library is compact enough to embed
+  directly rather than needing its own separate file like `PaintingSystemsStep`.
+- **`ScaffoldHub.tsx`** — 4 steps: Setup → Procurement & Labour → Final Cost Baseline → Cost
+  Breakdown. Scaffolding has no Setup/Scope/Team split at all — it's built around a single
+  "Scenario" concept (system type, geometry, site conditions, procurement mode, material catalog,
+  Bill of Quantities) — so the steps are adapted to match: Setup covers the scenario switcher +
+  Scenario/Geometry/Site Conditions cards, Procurement & Labour covers crew/rates/catalog, "Final
+  Cost Baseline" is the Bill of Quantities table, and Cost Breakdown covers charts + scenario
+  comparison + compliance notes + optimization suggestions + formula transparency.
+- **`AdditionalHub.tsx`** — 2 steps: Scopes & Items → Cost Breakdown. Additional Scopes has no
+  separate Setup/System/Team concept either — a "scope" here doubles as both its own definition
+  and its line items in one editor, so there's genuinely nothing to split into more steps without
+  manufacturing an empty one. Kept it honest to what's actually there rather than padding to match
+  Painting's step count for consistency's sake.
+- `InsulationTab.tsx`, `ScaffoldTab.tsx`, `AdditionalTab.tsx` each gained the same `visibleSection`
+  prop pattern as `PaintingTab.tsx` (default `'all'`, so nothing changes wherever this prop isn't
+  passed) — zero duplication of calculations in any of the three; every hub step renders a slice
+  of the exact same state/hooks the original single-page tab already had.
+- `App.tsx` now routes `painting` / `insulation` / `scaffolding` / `additional` to their Hub
+  components instead of the bare Tab components.
+
+### Verified
+`tsc -b`, `npm run build`, and `oxlint` all clean (52 pre-existing warnings, 0 errors — same count
+as before this change). Additionally grepped the built bundle for each hub's step labels ("Final
+Cost Baseline", "Insulation Spec", "Procurement & Labour", "Scopes & Items", etc.) to confirm every
+new component actually made it into the compiled output, not just that the source typechecks.
+
+---
+
+
 
 First pass on the "Create THIS theme" design brief (16-page PDF). Two things fully done in this
 round; the rest of that brief tracked below as explicit next steps, not silently skipped.

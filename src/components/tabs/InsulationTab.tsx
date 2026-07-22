@@ -27,7 +27,7 @@ const ITEM_TYPES = [{value:'pipe',label:'Pipe'},{value:'vessel',label:'Vessel'},
 const TYPE_ICON: Record<string,string> = {pipe:'🔩',vessel:'🫙',tank:'🛢',duct:'📦',equipment:'⚙️'};
 const INS_EX = ['Hot Service Piping','Cold Service Vessels','Tank Roof Insulation','Cryogenic Lines'];
 
-export const InsulationTab: React.FC = () => {
+export const InsulationTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'system' | 'scope' | 'resources' | 'final' }> = ({ visibleSection = 'all' }) => {
   const { project, can, whatIf, addInsulationItem, updateInsulationItem, deleteInsulationItem, addInsulationSpec, updateInsulationSpec, deleteInsulationSpec } = useStore();
   const { fmt, fmtArea, units, currencyConfig } = useApp();
   const canEdit = can('editCalculations');
@@ -189,6 +189,238 @@ export const InsulationTab: React.FC = () => {
   };
 
   const inp='w-full border border-gray-200 rounded-lg text-xs px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-500 bg-white hover:border-gray-300 transition-all';
+
+  // Focused single-section views for the Insulation guided hub (see
+  // InsulationHub.tsx) — same underlying state/calculations as the full
+  // 'all' view below, just showing one part. Mirrors PaintingTab's pattern.
+  if (visibleSection === 'setup') {
+    return (
+      <div className="h-full overflow-y-auto p-3">
+        <ScopeDefinitionCard tab="insulation" title="Insulation Scopes" description="Define insulation work scopes" examples={INS_EX}/>
+      </div>
+    );
+  }
+
+  if (visibleSection === 'system') {
+    return (
+      <div className="h-full overflow-y-auto p-3">
+        <SectionCard title="Insulation Spec Library" subtitle={`${project.insulationSpecs.length} specs · click Load to apply`} accent="purple"
+          action={canEdit&&<Button variant="primary" size="xs" onClick={openAddSpec} icon={<svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/></svg>}>Add Spec</Button>}>
+          {canEdit&&(
+            <div className="flex gap-1.5 mb-2">
+              <input ref={specFileInputRef} type="file" accept="application/json" className="hidden" onChange={uploadSpecs}/>
+              <button onClick={()=>specFileInputRef.current?.click()} className="flex-1 px-2 py-1.5 text-xs bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg border border-gray-200 font-medium">⬆ Upload Template(s)</button>
+              <button onClick={downloadSampleTemplate} className="flex-1 px-2 py-1.5 text-xs bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg border border-gray-200 font-medium">⬇ Download Sample</button>
+            </div>
+          )}
+          <div className="space-y-1.5">
+            {project.insulationSpecs.length===0 && <p className="text-xs text-gray-300 py-2 text-center">No specs yet — add one or upload a template.</p>}
+            {project.insulationSpecs.map(sp=><div key={sp.id} className="flex items-start justify-between gap-2 p-2 bg-gray-50 rounded-lg border border-gray-100 hover:border-gray-200">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5"><p className="text-xs font-semibold text-gray-800">{sp.name}</p>{sp.isTemplate&&<Badge color="teal">Template</Badge>}</div>
+                <p className="text-xs text-gray-400 mt-0.5">{sp.insulationMaterial} · {sp.jacketing}</p>
+                <p className="text-xs text-gray-500 mt-0.5">{sp.thickness}mm · {sp.minTemp}°C to {sp.maxTemp}°C</p>
+              </div>
+              <div className="flex gap-1 flex-shrink-0">
+                {canEdit&&<button onClick={()=>loadSpec(sp)} title="Load into new item" className="px-2 py-1 text-xs bg-teal-50 text-teal-700 hover:bg-teal-100 rounded-lg border border-teal-200 font-medium">Load</button>}
+                {canEdit&&<button onClick={()=>openEditSpec(sp)} title="Edit spec" className="p-1 text-gray-300 hover:text-navy-600 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>}
+                {canEdit&&<button onClick={()=>deleteInsulationSpec(sp.id)} title="Delete spec" className="p-1 text-gray-300 hover:text-red-500 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg></button>}
+              </div>
+            </div>)}
+          </div>
+        </SectionCard>
+        <Modal open={specModal} onClose={()=>setSpecModal(false)} title={specEdit?'Edit Spec':'Add Spec'} size="sm"
+          footer={<><Button variant="ghost" onClick={()=>setSpecModal(false)}>Cancel</Button><Button variant="primary" onClick={saveSpec}>{specEdit?'Save':'Add'}</Button></>}>
+          <div className="space-y-3">
+            <FieldRow>
+              <Field label="Spec Name" required><input className={inp} value={specForm.name} onChange={e=>setSpecForm(f=>({...f,name:e.target.value}))} placeholder="e.g. CaSi Hot — 75mm"/></Field>
+              <Field label="Insulation Material" required><select className={inp} value={specForm.insulationMaterial} onChange={e=>setSpecForm(f=>({...f,insulationMaterial:e.target.value}))}>{specMaterialOptions.map(m=><option key={m} value={m}>{m}</option>)}</select></Field>
+            </FieldRow>
+            <FieldRow>
+              <Field label="Jacketing"><select className={inp} value={specForm.jacketing} onChange={e=>setSpecForm(f=>({...f,jacketing:e.target.value}))}>{JACKETING.map(j=><option key={j} value={j}>{j}</option>)}</select></Field>
+              <Field label="Thickness (mm)"><NumRaw className={inp} value={specForm.thickness} min={10} step={5} onChange={v=>setSpecForm(f=>({...f,thickness:v}))}/></Field>
+            </FieldRow>
+            <FieldRow>
+              <Field label={`Material Cost (${currencyConfig.symbol}/${units.area})`}><NumRaw className={inp} value={specForm.materialCostPerM2} min={0} onChange={v=>setSpecForm(f=>({...f,materialCostPerM2:v}))}/></Field>
+              <Field label={`Labour Cost (${currencyConfig.symbol}/${units.area})`}><NumRaw className={inp} value={specForm.labourCostPerM2} min={0} onChange={v=>setSpecForm(f=>({...f,labourCostPerM2:v}))}/></Field>
+            </FieldRow>
+            <FieldRow>
+              <Field label="Min Temp (°C)"><NumRaw className={inp} value={specForm.minTemp} step={10} onChange={v=>setSpecForm(f=>({...f,minTemp:v}))}/></Field>
+              <Field label="Max Temp (°C)"><NumRaw className={inp} value={specForm.maxTemp} step={10} onChange={v=>setSpecForm(f=>({...f,maxTemp:v}))}/></Field>
+            </FieldRow>
+          </div>
+        </Modal>
+      </div>
+    );
+  }
+
+  if (visibleSection === 'resources') {
+    return (
+      <div className="h-full overflow-y-auto p-3">
+        <DisciplineResourcesPanel discipline="insulation" scopeOptions={scopeOpts} defaultOpen/>
+      </div>
+    );
+  }
+
+  if (visibleSection === 'scope') {
+    return (
+      <div className="h-full overflow-y-auto p-3">
+        <SectionCard title="Final Cost Baseline" subtitle={`${project.insulationItems.length} items · ${fmtArea(totArea)}`} accent="teal"
+          action={canEdit&&<Button variant="primary" size="xs" onClick={openAdd} icon={<svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/></svg>}>Add</Button>}>
+          {project.insulationItems.length===0?<EmptyState title="No insulation items" action={canEdit?<Button size="sm" onClick={openAdd}>Add First Item</Button>:undefined}/>:
+          <div className="overflow-x-auto"><table className="w-full min-w-[520px]">
+            <thead><tr className="border-b border-gray-100">
+              <th className="text-left py-1.5 text-xs font-semibold text-gray-400">Description</th>
+              <th className="py-1.5 text-xs font-semibold text-gray-400">Type</th>
+              <th className="text-right py-1.5 text-xs font-semibold text-gray-400">Area({units.area})</th>
+              <th className="text-left py-1.5 text-xs font-semibold text-gray-400 hidden md:table-cell">Material</th>
+              <th className="text-right py-1.5 text-xs font-semibold text-gray-400">Mat.</th>
+              <th className="text-right py-1.5 text-xs font-semibold text-gray-400">Labour</th>
+              <th className="text-right py-1.5 text-xs font-semibold text-gray-400">Total</th>
+              {canEdit&&<th className="w-12"/>}
+            </tr></thead>
+            <tbody>{project.insulationItems.map(item=>{
+              const c=insCosts.find(x=>x.itemId===item.id);
+              const sc=project.scopes.find(s=>s.id===item.scopeId);
+              const matLabel=MATERIALS.find(m=>m.value===item.insulationMaterial)?.label??item.customMaterial;
+              return <tr key={item.id} className="border-t border-gray-50 hover:bg-gray-50">
+                <td className="py-1.5 text-xs"><p className="font-medium text-gray-800 truncate max-w-[100px]">{item.description}</p><p className="text-gray-400">{sc?.name??'—'} · {item.thickness}mm · {item.operatingTemp}°C</p></td>
+                <td className="py-1.5 text-lg text-center">{TYPE_ICON[item.itemType]}</td>
+                <td className="py-1.5 text-xs text-right font-mono text-gray-600">{fmtArea(item.surfaceArea)}</td>
+                <td className="py-1.5 text-xs text-gray-500 hidden md:table-cell"><p>{matLabel}</p><p className="text-gray-400">{item.jacketing.split(' ')[0]}</p></td>
+                <td className="py-1.5 text-xs text-right font-mono text-blue-600">{c?fmt(c.materialCost):'—'}</td>
+                <td className="py-1.5 text-xs text-right font-mono text-green-600">{c?fmt(c.labourCost):'—'}</td>
+                <td className="py-1.5 text-xs text-right font-mono font-semibold text-gray-800">{c?fmt(c.total):'—'}</td>
+                {canEdit&&<td><div className="flex gap-0.5">
+                  <button onClick={()=>openEdit(item)} className="p-1 text-gray-300 hover:text-navy-600 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+                  <button onClick={()=>deleteInsulationItem(item.id)} className="p-1 text-gray-300 hover:text-red-500 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg></button>
+                </div></td>}
+              </tr>;
+            })}</tbody>
+            <tfoot><tr className="border-t-2 border-gray-200 bg-gray-50">
+              <td colSpan={2} className="py-1.5 text-xs font-semibold text-gray-600">Totals</td>
+              <td className="py-1.5 text-xs text-right font-mono font-semibold">{fmtArea(totArea)}</td>
+              <td className="hidden md:table-cell"/>
+              <td className="py-1.5 text-xs text-right font-mono font-bold text-blue-600">{fmt(totMat)}</td>
+              <td className="py-1.5 text-xs text-right font-mono font-bold text-green-600">{fmt(totLab)}</td>
+              <td className="py-1.5 text-xs text-right font-mono font-bold text-gray-800">{fmt(insSub)}</td>
+              {canEdit&&<td/>}
+            </tr></tfoot>
+          </table></div>}
+        </SectionCard>
+        <Modal open={modal} onClose={()=>setModal(false)} title={editItem?'Edit Item':'Add Insulation Item'} size="md"
+          footer={<><Button variant="ghost" onClick={()=>setModal(false)}>Cancel</Button><Button variant="primary" onClick={save}>{editItem?'Save':'Add'}</Button></>}>
+          <div className="space-y-3">
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Insulation Material</p>
+            <FieldRow>
+              <Field label="Insulation Material" required><select className={inp} value={form.insulationMaterial} onChange={e=>setForm(f=>({...f,insulationMaterial:e.target.value as any}))}>{MATERIALS.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}</select></Field>
+              <Field label="Jacketing"><select className={inp} value={form.jacketing} onChange={e=>setForm(f=>({...f,jacketing:e.target.value}))}>{JACKETING.map(j=><option key={j} value={j}>{j}</option>)}</select></Field>
+            </FieldRow>
+            {form.insulationMaterial==='other'&&<Field label="Custom Material Name"><input className={inp} value={form.customMaterial} onChange={e=>setForm(f=>({...f,customMaterial:e.target.value}))} placeholder="Name your material"/></Field>}
+            <Field label={`Material Cost (${currencyConfig.symbol}/${units.area})`} hint="Cost of the insulation material itself — separate from cladding/banding/fasteners below">
+              <div className="relative flex items-center"><span className="absolute left-2 text-gray-400 text-xs">{currencyConfig.symbol}</span><NumRaw className={`${inp} pl-5`} value={form.materialCostPerM2} min={0} onChange={v=>setForm(f=>({...f,materialCostPerM2:v}))}/></div>
+            </Field>
+            <Field label="Description" required><input className={inp} value={form.description} onChange={e=>setForm(f=>({...f,description:e.target.value}))} placeholder="e.g. Process Piping 6&quot; Hot"/></Field>
+            <FieldRow>
+              <Field label="Scope"><select className={inp} value={form.scopeId} onChange={e=>setForm(f=>({...f,scopeId:e.target.value}))}>{scopeOpts.length?scopeOpts.map(o=><option key={o.value} value={o.value}>{o.label}</option>):<option value="">Add a scope first</option>}</select></Field>
+              <Field label="Item Type"><select className={inp} value={form.itemType} onChange={e=>setForm(f=>({...f,itemType:e.target.value as any}))}>{ITEM_TYPES.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}</select></Field>
+            </FieldRow>
+            <FieldRow>
+              <Field label={`Surface Area (${units.area})`} hint="Stored in m²">
+                <div className="relative flex items-center"><NumRaw className={`${inp} pr-8`} value={areaDisp} min={0} step={10} onChange={v=>setAreaDisp(v)}/><span className="absolute right-2 text-gray-400 text-xs">{units.area}</span></div>
+              </Field>
+              <Field label="Thickness (mm)"><div className="relative flex items-center"><NumRaw className={`${inp} pr-9`} value={form.thickness} min={10} step={5} onChange={v=>setForm(f=>({...f,thickness:v}))}/><span className="absolute right-2 text-gray-400 text-xs">mm</span></div></Field>
+            </FieldRow>
+            <div className={`p-2 rounded-lg border text-xs ${currentLogic==='foam'?'bg-purple-50 border-purple-100 text-purple-700':'bg-blue-50 border-blue-100 text-blue-700'}`}>
+              {currentLogic==='foam' ? '🧪 Foam/powdery material — cladding sheets sized by coverage area, banding less critical' : '🧵 Fibrous material — cladding + banding + fasteners required for retention'}
+            </div>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider pt-1">Cladding Sheets</p>
+            <FieldRow>
+              <Field label={`Cost per Sheet (${currencyConfig.symbol})`}><div className="relative flex items-center"><span className="absolute left-2 text-gray-400 text-xs">{currencyConfig.symbol}</span><NumRaw className={`${inp} pl-5`} value={form.claddingSheetCost} min={0} onChange={v=>setForm(f=>({...f,claddingSheetCost:v}))}/></div></Field>
+              <Field label="Coverage per Sheet (m²)"><NumRaw className={inp} value={form.claddingSheetCoverage} min={0.1} step={0.1} onChange={v=>setForm(f=>({...f,claddingSheetCoverage:v}))}/></Field>
+            </FieldRow>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider pt-1">Banding</p>
+            <FieldRow>
+              <Field label="Band Spacing (mm)"><NumRaw className={inp} value={form.bandingSpacingMm} min={50} step={50} onChange={v=>setForm(f=>({...f,bandingSpacingMm:v}))}/></Field>
+              <Field label={`Banding Cost/Metre (${currencyConfig.symbol})`}><div className="relative flex items-center"><span className="absolute left-2 text-gray-400 text-xs">{currencyConfig.symbol}</span><NumRaw className={`${inp} pl-5`} value={form.bandingCostPerMetre} min={0} onChange={v=>setForm(f=>({...f,bandingCostPerMetre:v}))}/></div></Field>
+            </FieldRow>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider pt-1">Bolts / Washers</p>
+            <FieldRow>
+              <Field label="Qty per m²"><NumRaw className={inp} value={form.boltWasherQty} min={0} onChange={v=>setForm(f=>({...f,boltWasherQty:v}))}/></Field>
+              <Field label={`Unit Cost (${currencyConfig.symbol})`}><div className="relative flex items-center"><span className="absolute left-2 text-gray-400 text-xs">{currencyConfig.symbol}</span><NumRaw className={`${inp} pl-5`} value={form.boltWasherUnitCost} min={0} onChange={v=>setForm(f=>({...f,boltWasherUnitCost:v}))}/></div></Field>
+            </FieldRow>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider pt-1">Convection / Vapor-Barrier Layer</p>
+            <FieldRow>
+              <Field label="Include this layer?">
+                <label className="flex items-center gap-2 h-9 text-xs text-gray-600">
+                  <input type="checkbox" checked={form.convectionLayerEnabled} onChange={e=>setForm(f=>({...f,convectionLayerEnabled:e.target.checked}))} className="rounded border-gray-300"/>
+                  Foil / mastic / vapor barrier under cladding
+                </label>
+              </Field>
+              <Field label={`Layer Cost (${currencyConfig.symbol}/${units.area})`}>
+                <div className="relative flex items-center"><span className="absolute left-2 text-gray-400 text-xs">{currencyConfig.symbol}</span><NumRaw className={`${inp} pl-5`} value={form.convectionLayerCostPerM2} min={0} disabled={!form.convectionLayerEnabled} onChange={v=>setForm(f=>({...f,convectionLayerCostPerM2:v}))}/></div>
+              </Field>
+            </FieldRow>
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider pt-1">Sealant</p>
+            <Field label={`Sealant Cost (${currencyConfig.symbol}/${units.area})`} hint="Joint/seam sealing allowance">
+              <div className="relative flex items-center"><span className="absolute left-2 text-gray-400 text-xs">{currencyConfig.symbol}</span><NumRaw className={`${inp} pl-5`} value={form.sealantCostPerM2} min={0} onChange={v=>setForm(f=>({...f,sealantCostPerM2:v}))}/></div>
+            </Field>
+            <FieldRow>
+              <Field label={`Labour Cost (${currencyConfig.symbol}/${units.area})`}><div className="relative flex items-center"><span className="absolute left-2 text-gray-400 text-xs">{currencyConfig.symbol}</span><NumRaw className={`${inp} pl-5`} value={form.labourCostPerM2} min={0} step={100} onChange={v=>setForm(f=>({...f,labourCostPerM2:v}))}/></div></Field>
+              <Field label="Operating Temp (°C)"><div className="relative flex items-center"><NumRaw className={`${inp} pr-8`} value={form.operatingTemp} step={10} onChange={v=>setForm(f=>({...f,operatingTemp:v}))}/><span className="absolute right-2 text-gray-400 text-xs">°C</span></div></Field>
+            </FieldRow>
+            <Field label="Notes"><input className={inp} value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))} placeholder="Optional"/></Field>
+          </div>
+        </Modal>
+      </div>
+    );
+  }
+
+  if (visibleSection === 'final') {
+    return (
+      <div className="h-full overflow-y-auto p-3 space-y-2.5">
+        <p className="text-xs text-gray-400">Always shows the true project total (Lump Sum equivalent) = item Material + item Labour + crew Resources, then Overhead/Profit/Contingency (+VAT if enabled). The Daily Rate / Per m² / Lump Sum toggle in Resources & Manpower only changes how that same total is <em>displayed</em> — it doesn't change the total itself.</p>
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
+          <KpiCard label="Section Total" value={fmt(secTotal.grandTotal)} sub={project.vatEnabled?`incl. VAT ${project.vatPercent}%`:'excl. VAT'} color="teal"/>
+          <KpiCard label="Insulation Material" value={fmt(totInsulMat)} sub={fmtArea(totArea)} color="purple"/>
+          <KpiCard label="Total Material Cost" value={fmt(totMat)} sub="incl. cladding/banding/fasteners" color="blue"/>
+          <KpiCard label="Labour" value={fmt(totLab)} sub={`avg ${fmt(avgRate)}/m²`} color="green"/>
+          <KpiCard label="Resources" value={fmt(resCosts.total)} sub="crew + equip" color="navy"/>
+        </div>
+        <WaterfallChartCard title="Insulation Cost Build-Up" subtitle="Insulation Material → Cladding → Banding → Fasteners → Labour" data={waterfall} height={250}/>
+        {barData.length>0?<GroupedBarChartCard title="Material vs Labour per Item" data={barData} keys={[{key:'Material',label:'Material',color:CHART_COLORS.blue},{key:'Labour',label:'Labour',color:CHART_COLORS.green}]} height={220}/>:<div className="bg-white rounded-xl border border-gray-100 p-8 text-center"><p className="text-xs text-gray-400">Add insulation items to see charts</p></div>}
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+          <DonutChartCard title="Cost by Material Type" data={byMat.length>0?byMat:[{name:'No data',value:1}]} height={200}/>
+          <DonutChartCard title="Cost Components" subtitle="Insulation Material, Cladding, Banding, Fasteners, Sealant, Labour" data={costSplit.length>0?costSplit:[{name:'No data',value:1}]} height={200}/>
+        </div>
+        {byType.length>0&&<HorizontalBarCard title="Cost by Item Type" data={byType} color={CHART_COLORS.teal} height={Math.max(160,byType.length*34+80)}/>}
+        <DetailedFinalCostCard
+          title="Insulation"
+          invoiceNumber={project.meta.projectNumber}
+          totalArea={totArea}
+          totalManDays={totManDays}
+          scopeRows={scopeSummary}
+          showScopeSummary={false}
+          lines={[
+            ...(totInsulMat > 0 ? [{ label: 'Insulation Material', value: totInsulMat }] : []),
+            ...(totConvection > 0 ? [{ label: 'Convection Layer', value: totConvection }] : []),
+            { label: 'Cladding', value: totClad },
+            { label: 'Banding', value: totBand },
+            { label: 'Fasteners', value: totFast },
+            ...(totSealant > 0 ? [{ label: 'Sealant', value: totSealant }] : []),
+            { label: 'Labour', value: totLab },
+            { label: 'Resources', value: resCosts.total },
+            { label: 'Overhead', value: secTotal.overhead },
+            { label: 'Profit', value: secTotal.profit },
+            { label: 'Contingency', value: secTotal.contingency },
+            ...(project.vatEnabled ? [{ label: `VAT ${project.vatPercent}%`, value: secTotal.vat }] : []),
+            { label: 'TOTAL DUE', value: secTotal.grandTotal, emphasis: true, accent: true },
+          ]}
+          generateButton={<InvoiceButton section="insulation" size="sm" variant="primary" label="Generate PDF"/>}
+        />
+      </div>
+    );
+  }
 
   const Left = <>
     <PanelLabel label="Insulation — Input" right={<TabActionBar tab="insulation" itemLabel="insulation items"/>}/>

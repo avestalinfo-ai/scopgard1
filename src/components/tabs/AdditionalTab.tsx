@@ -14,7 +14,7 @@ const COLOR_OPTIONS = ['blue','teal','green','purple','orange','amber','red','gr
 const DOT: Record<string,string> = {blue:'bg-blue-500',teal:'bg-teal-500',green:'bg-green-500',purple:'bg-purple-500',orange:'bg-orange-500',amber:'bg-amber-500',red:'bg-red-500',gray:'bg-gray-400'};
 const UNITS = ['Lot','m²','m','Nr','Tonne','kg','Litre','Week','Day','Month'];
 
-export const AdditionalTab: React.FC = () => {
+export const AdditionalTab: React.FC<{ visibleSection?: 'all' | 'items' | 'final' }> = ({ visibleSection = 'all' }) => {
   const { project, can, addAdditionalScope, updateAdditionalScope, deleteAdditionalScope, toggleAdditionalScope, addAdditionalScopeItem, updateAdditionalScopeItem, deleteAdditionalScopeItem } = useStore();
   const { fmt } = useApp();
   const canEdit = can('editCalculations');
@@ -217,6 +217,19 @@ export const AdditionalTab: React.FC = () => {
       )}
     </>
   );
+
+  // Focused single-section views for the Additional Scopes guided hub (see
+  // AdditionalHub.tsx). Additional Scopes has no separate Setup/System/Team
+  // concept — a "scope" here doubles as both the definition and its line
+  // items in one editor — so only 2 real steps exist: Scopes & Items, and
+  // Cost Breakdown. Reuses the exact same InputPanel/DisplayPanel content
+  // built above, just without SplitLayout's side-by-side wrapper.
+  if (visibleSection === 'items') {
+    return <div className="h-full overflow-y-auto p-3 space-y-2.5">{InputPanel}</div>;
+  }
+  if (visibleSection === 'final') {
+    return <div className="h-full overflow-y-auto p-3 space-y-2.5">{DisplayPanel}</div>;
+  }
 
   return (
     <>

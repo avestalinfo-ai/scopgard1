@@ -39,7 +39,7 @@ const LEVEL_STYLE: Record<string, string> = {
 
 const BASE_CATALOG = buildDefaultScaffoldCatalog();
 
-export const ScaffoldTab: React.FC = () => {
+export const ScaffoldTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'procurement' | 'boq' | 'final' }> = ({ visibleSection = 'all' }) => {
   const { project, can, whatIf, addScaffoldScenario, updateScaffoldScenario, deleteScaffoldScenario, duplicateScaffoldScenario } = useStore();
   const { fmt } = useApp();
   const canEdit = can('editCalculations');
@@ -91,6 +91,275 @@ export const ScaffoldTab: React.FC = () => {
     ...(project.vatEnabled ? [{ name: `VAT ${project.vatPercent}%`, value: result.cost.vat }] : []),
     { name: 'TOTAL', value: result.cost.grandTotal, isTotal: true },
   ] : [];
+
+  // Focused single-section views for the Scaffolding guided hub (see
+  // ScaffoldHub.tsx). Scaffolding has no Setup/Scope/Team split like
+  // Painting/Insulation — it's built around a single "Scenario" concept —
+  // so the steps here are adapted to what's actually here rather than
+  // forcing a mismatched Setup/System/Team/Baseline split: Setup (scenario
+  // switcher + Scenario/Geometry/Site Conditions), Procurement & Labour,
+  // Final Cost Baseline (Bill of Quantities), Cost Breakdown (charts +
+  // comparison + compliance + optimization + formula transparency).
+  const scenarioSwitcher = (
+    <div className="flex flex-wrap gap-1.5 items-center mb-3">
+      {scenarios.map(s => (
+        <button key={s.id} onClick={() => setActiveId(s.id)}
+          className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors ${s.id === active?.id ? 'bg-navy-700 text-white border-navy-700' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}`}>
+          {s.name} {!s.included && <span className="opacity-60">(excl.)</span>}
+        </button>
+      ))}
+      {canEdit && <Button onClick={() => setAddOpen(true)} className="!px-2.5 !py-1 !text-xs">+ New Scenario</Button>}
+    </div>
+  );
+
+  if (visibleSection === 'setup') {
+    return (
+      <div className="h-full overflow-y-auto p-3.5">
+        {scenarioSwitcher}
+        {!active && <EmptyState title="No scaffold scenarios yet" description="Add a scenario to start building a Ringlock, Cuplock, Kwikstage, Tube & Coupler, or Frame estimate." action={canEdit ? <Button onClick={() => setAddOpen(true)}>+ New Scenario</Button> : undefined} />}
+        {active && (
+          <div className="space-y-3">
+            <SectionCard title="Scenario" accent="navy">
+              <FieldRow cols={2}>
+                <Field label="Name"><TextInput value={active.name} onChange={v => patch({ name: v })} disabled={!canEdit} /></Field>
+                <Field label="Included in Grand Total" horizontal>
+                  <Toggle checked={active.included} onChange={v => patch({ included: v })} disabled={!canEdit} />
+                </Field>
+              </FieldRow>
+              <Field label="Description"><TextInput value={active.description} onChange={v => patch({ description: v })} disabled={!canEdit} /></Field>
+              <FieldRow cols={2}>
+                <Field label="Scaffold System">
+                  <SelectInput value={active.systemType} options={SCAFFOLD_SYSTEM_OPTIONS} disabled={!canEdit}
+                    onChange={v => {
+                      const sys = SCAFFOLD_SYSTEM_DEFAULTS[v as ScaffoldSystemType];
+                      patch({ systemType: v as ScaffoldSystemType, bayWidth: sys.defaultBayWidth, liftHeight: sys.defaultLiftHeight, catalogOverrides: {} });
+                    }} />
+                </Field>
+                <Field label="Configuration">
+                  <SelectInput value={active.configuration} options={CONFIG_OPTS} disabled={!canEdit}
+                    onChange={v => patch({ configuration: v as ScaffoldConfigType })} />
+                </Field>
+              </FieldRow>
+              <p className="text-xs text-gray-400">{SCAFFOLD_SYSTEM_DEFAULTS[active.systemType].description} · Ref: {SCAFFOLD_SYSTEM_DEFAULTS[active.systemType].standardEn}</p>
+              {canEdit && (
+                <div className="flex gap-2 pt-1">
+                  <Button onClick={() => duplicateScaffoldScenario(active.id)} className="!text-xs !py-1">Duplicate</Button>
+                  <Button onClick={() => { if (confirm('Delete this scenario?')) { deleteScaffoldScenario(active.id); setActiveId(scenarios.find(s => s.id !== active.id)?.id ?? null); } }} className="!text-xs !py-1 !text-red-600">Delete</Button>
+                </div>
+              )}
+            </SectionCard>
+
+            <SectionCard title="Geometry" accent="teal">
+              <FieldRow cols={3}>
+                <Field label="Length (m)"><NumInput value={active.dimensions.length} onChange={v => patch({ dimensions: { ...active.dimensions, length: v } })} decimals={1} disabled={!canEdit} /></Field>
+                <Field label="Height (m)"><NumInput value={active.dimensions.height} onChange={v => patch({ dimensions: { ...active.dimensions, height: v } })} decimals={1} disabled={!canEdit} /></Field>
+                <Field label="Width (m)"><NumInput value={active.dimensions.width} onChange={v => patch({ dimensions: { ...active.dimensions, width: v } })} decimals={1} disabled={!canEdit} /></Field>
+              </FieldRow>
+              <FieldRow cols={2}>
+                <Field label="Bay Width (m)" hint={`System default ${SCAFFOLD_SYSTEM_DEFAULTS[active.systemType].defaultBayWidth}m`}>
+                  <NumInput value={active.bayWidth} onChange={v => patch({ bayWidth: v })} decimals={2} disabled={!canEdit} /></Field>
+                <Field label="Lift Height (m)" hint={`System default ${SCAFFOLD_SYSTEM_DEFAULTS[active.systemType].defaultLiftHeight}m`}>
+                  <NumInput value={active.liftHeight} onChange={v => patch({ liftHeight: v })} decimals={2} disabled={!canEdit} /></Field>
+              </FieldRow>
+              <Field label="Boarding Mode">
+                <SelectInput value={active.boardingMode} options={[{ value: 'top_lift_only', label: 'Top Working Lift Only' }, { value: 'every_lift', label: 'Every Lift' }]}
+                  onChange={v => patch({ boardingMode: v as any })} disabled={!canEdit} />
+              </Field>
+            </SectionCard>
+
+            <SectionCard title="Site Conditions" accent="amber">
+              <FieldRow cols={2}>
+                <Field label="Wind Zone">
+                  <SelectInput value={active.siteConditions.windZone} options={WIND_OPTS} disabled={!canEdit}
+                    onChange={v => patch({ siteConditions: { ...active.siteConditions, windZone: v as ScaffoldWindZone } })} />
+                </Field>
+                <Field label="Ground Type">
+                  <SelectInput value={active.siteConditions.groundType} options={GROUND_OPTS} disabled={!canEdit}
+                    onChange={v => patch({ siteConditions: { ...active.siteConditions, groundType: v as ScaffoldGroundType } })} />
+                </Field>
+              </FieldRow>
+              <FieldRow cols={2}>
+                <Field label="Tie Spacing Override (m)" hint="Leave blank to use system/wind-zone default">
+                  <NumInput value={active.siteConditions.tieOverrideSpacingM ?? 0} onChange={v => patch({ siteConditions: { ...active.siteConditions, tieOverrideSpacingM: v || undefined } })} decimals={1} disabled={!canEdit} />
+                </Field>
+                <Field label="Tie Count Override" hint="Leave blank to use computed count">
+                  <NumInput value={active.siteConditions.numTiePointsOverride ?? 0} onChange={v => patch({ siteConditions: { ...active.siteConditions, numTiePointsOverride: v || undefined } })} disabled={!canEdit} />
+                </Field>
+              </FieldRow>
+            </SectionCard>
+          </div>
+        )}
+        <AddScenarioModal open={addOpen} onClose={() => setAddOpen(false)} system={newSystem} onSystem={setNewSystem} onAdd={handleAdd} />
+      </div>
+    );
+  }
+
+  if (visibleSection === 'procurement') {
+    return (
+      <div className="h-full overflow-y-auto p-3.5">
+        {scenarioSwitcher}
+        {!active ? <EmptyState title="No scaffold scenarios yet" description="Add a scenario on the Setup step first." /> : (
+          <div className="space-y-3">
+            <SectionCard title="Procurement & Labour" accent="purple">
+              <Field label="Procurement Mode">
+                <SelectInput value={active.procurementMode} options={[{ value: 'hire', label: 'Hire (Weekly Rate)' }, { value: 'purchase', label: 'Purchase (with Salvage)' }]}
+                  onChange={v => patch({ procurementMode: v as any })} disabled={!canEdit} />
+              </Field>
+              {active.procurementMode === 'hire'
+                ? <Field label="Hire Duration (weeks)"><NumInput value={active.hireDurationWeeks} onChange={v => patch({ hireDurationWeeks: v })} disabled={!canEdit} /></Field>
+                : <Field label="Salvage Value (%)"><NumInput value={active.salvagePercent} onChange={v => patch({ salvagePercent: v })} disabled={!canEdit} /></Field>}
+              <FieldRow cols={2}>
+                <Field label="Loss/Damage Allowance (%)" hint={`System default ${SCAFFOLD_SYSTEM_DEFAULTS[active.systemType].waterAndDamageAllowancePercent}% (0 = use default)`}>
+                  <NumInput value={active.wastagePercent} onChange={v => patch({ wastagePercent: v })} decimals={1} disabled={!canEdit} /></Field>
+                <Field label="Crew Size"><NumInput value={active.crewSize} onChange={v => patch({ crewSize: v })} disabled={!canEdit} /></Field>
+              </FieldRow>
+              <FieldRow cols={2}>
+                <Field label="Labour Rate (/man-hr)"><CurrencyInput value={active.labourRatePerManHour} onChange={v => patch({ labourRatePerManHour: v })} disabled={!canEdit} /></Field>
+                <Field label="Supervision Uplift (%)"><NumInput value={active.supervisionPercent} onChange={v => patch({ supervisionPercent: v })} decimals={1} disabled={!canEdit} /></Field>
+              </FieldRow>
+              <Field label="Notes"><TextInput value={active.notes} onChange={v => patch({ notes: v })} disabled={!canEdit} /></Field>
+            </SectionCard>
+
+            <SectionCard title="Material Catalog" subtitle="Editable per-scenario — overrides the default price book" accent="blue">
+              <div className="space-y-1.5">
+                {catalog.map(c => {
+                  const ov = active.catalogOverrides[c.key];
+                  return (
+                    <div key={c.key} className="grid grid-cols-3 gap-1.5 items-center text-xs">
+                      <span className="text-gray-600 truncate col-span-3 sm:col-span-1" title={c.label}>{c.label}</span>
+                      <NumInput value={ov?.unitCost ?? c.unitCost} onChange={v => setCatalogOverride(c.key, 'unitCost', v)} prefix="₦" disabled={!canEdit} />
+                      <NumInput value={ov?.unitWeightKg ?? c.unitWeightKg} onChange={v => setCatalogOverride(c.key, 'unitWeightKg', v)} suffix="kg" decimals={2} disabled={!canEdit} />
+                    </div>
+                  );
+                })}
+              </div>
+            </SectionCard>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (visibleSection === 'boq') {
+    return (
+      <div className="h-full overflow-y-auto p-3.5">
+        {!result ? <EmptyState title="No results yet" description="Add and configure a scaffold scenario on the Setup step to see the Bill of Quantities." /> : (
+          <>
+            <div className="flex items-center justify-between bg-navy-50 border border-navy-100 rounded-xl px-3.5 py-2.5 mb-3">
+              <span className="text-xs font-semibold text-navy-700">Section Total (all included scenarios)</span>
+              <span className="font-mono font-bold text-navy-800">{fmt(sectionTotal)}</span>
+            </div>
+            <SectionCard title="Bill of Quantities" accent="navy">
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead><tr className="text-gray-400 text-left"><th className="pb-1.5 font-medium">Component</th><th className="pb-1.5 font-medium text-right">Qty</th><th className="pb-1.5 font-medium text-right">Weight</th><th className="pb-1.5 font-medium text-right">Cost</th></tr></thead>
+                  <tbody>
+                    {Object.entries(CATEGORY_LABELS).map(([cat, label]) => {
+                      const rows = result.boq.lines.filter(l => l.category === cat);
+                      if (!rows.length) return null;
+                      return (
+                        <React.Fragment key={cat}>
+                          <tr><td colSpan={4} className="pt-2 pb-1 text-gray-500 font-semibold">{label}</td></tr>
+                          {rows.map(l => (
+                            <tr key={l.key} className="border-t border-gray-50">
+                              <td className="py-1 text-gray-700">{l.label}</td>
+                              <td className="py-1 text-right font-mono">{l.quantity.toLocaleString()} {l.unit}</td>
+                              <td className="py-1 text-right font-mono text-gray-500">{l.totalWeightKg.toLocaleString()} kg</td>
+                              <td className="py-1 text-right font-mono">{fmt(l.totalCost)}</td>
+                            </tr>
+                          ))}
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </SectionCard>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  if (visibleSection === 'final') {
+    return (
+      <div className="h-full overflow-y-auto p-3.5 space-y-3.5">
+        {!result ? <EmptyState title="No results yet" description="Add and configure a scaffold scenario on the Setup step first." /> : (
+          <>
+            {result && canEdit && (
+              <div className="flex gap-1.5 justify-end">
+                <Button onClick={() => exportScaffoldPDF(result, project.setup.name, '₦')} className="!text-xs !py-1">PDF</Button>
+                <Button onClick={() => exportScaffoldCSV(result)} className="!text-xs !py-1">CSV</Button>
+                <Button onClick={() => exportScaffoldJSON(result, project.setup.name)} className="!text-xs !py-1">JSON</Button>
+              </div>
+            )}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              <DonutChartCard data={donutData} title="Weight by Category" formatter={(v: number) => `${v.toFixed(0)} kg`} />
+              <WaterfallChartCard data={waterfallData} title="Cost Build-Up" />
+            </div>
+            {comparison.length > 1 && (
+              <SectionCard title="Scenario Comparison" accent="green">
+                <HorizontalBarCard data={comparison.map(c => ({ name: c.name, value: c.grandTotal }))} title="Grand Total by Scenario" formatter={(v: number) => fmt(v)} />
+                <div className="overflow-x-auto mt-2">
+                  <table className="w-full text-xs">
+                    <thead><tr className="text-gray-400 text-left"><th className="pb-1">Scenario</th><th className="pb-1 text-right">Weight</th><th className="pb-1 text-right">Man-Hrs</th><th className="pb-1 text-right">Total</th><th className="pb-1 text-right">₦/m²</th></tr></thead>
+                    <tbody>
+                      {comparison.map(c => (
+                        <tr key={c.id} className="border-t border-gray-50">
+                          <td className="py-1">{c.name}</td>
+                          <td className="py-1 text-right font-mono">{(c.totalWeightKg / 1000).toFixed(2)}t</td>
+                          <td className="py-1 text-right font-mono">{c.totalManHours.toFixed(0)}</td>
+                          <td className="py-1 text-right font-mono">{fmt(c.grandTotal)}</td>
+                          <td className="py-1 text-right font-mono">{fmt(c.costPerM2Facade)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </SectionCard>
+            )}
+            <SectionCard title="Compliance & Safety Notes" accent="amber">
+              <div className="space-y-1.5">
+                {result.compliance.map((n, i) => (
+                  <div key={i} className={`text-xs border rounded-lg px-2.5 py-1.5 ${LEVEL_STYLE[n.level]}`}>
+                    <span className="font-semibold">{n.code}</span> — {n.message}
+                  </div>
+                ))}
+              </div>
+            </SectionCard>
+            {result.optimizations.length > 0 && (
+              <SectionCard title="Optimization Suggestions" accent="green">
+                <div className="space-y-1.5">
+                  {result.optimizations.map((o, i) => (
+                    <div key={i} className="text-xs bg-green-50 border border-green-100 text-green-800 rounded-lg px-2.5 py-1.5 flex justify-between gap-2">
+                      <span>{o.message}</span>
+                      {o.estimatedSavingPercent && <Badge color="green">~{o.estimatedSavingPercent}%</Badge>}
+                    </div>
+                  ))}
+                </div>
+              </SectionCard>
+            )}
+            <SectionCard title="Formula Transparency" subtitle="Exactly how every quantity and cost figure above was derived" accent="navy" collapsible defaultOpen={false}>
+              <div className="space-y-3">
+                {[
+                  { title: 'Geometry & BOQ', log: result.boq.formulaLog },
+                  { title: 'Labour', log: result.labour.formulaLog },
+                  { title: 'Cost', log: result.cost.formulaLog },
+                ].map(section => (
+                  <div key={section.title}>
+                    <p className="text-xs font-semibold text-gray-500 mb-1">{section.title}</p>
+                    <ul className="text-xs text-gray-500 font-mono space-y-0.5 list-disc list-inside">
+                      {section.log.map((l, i) => <li key={i}>{l}</li>)}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </SectionCard>
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
     <>

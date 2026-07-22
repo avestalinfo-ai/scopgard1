@@ -370,15 +370,25 @@ manpower/resources used to live in this popup too, but each discipline now owns 
 (see below) — duplicating them here as well would mean two different places to do the same thing.
 
 **2. Each discipline is its own top-level sidebar step and a real page** — **Painting →
-Insulation → Scaffolding → Additional Scopes → Analysis & Summary → Reports & Export.** Painting
-has its own internal 5-step guided sub-flow (`PaintingHub.tsx`): **Setup → Painting System → Add
-Team → Final Cost Baseline → Cost Breakdown**, each reusing the existing Painting components via a
-`visibleSection` prop rather than duplicating any calculation logic — `PaintingTab`'s `'setup'` /
-`'scope'` / `'resources'` / `'final'` modes, plus the standalone `PaintingSystemsStep`. "Final Cost
-Baseline" is the items table (previously labelled "Painting Items"); "Cost Breakdown" is the
-charts + VAT/markup + PDF export card — these are two separate steps, not merged. Insulation,
-Scaffolding, and Additional Scopes are single-page for now — the same hub treatment is a natural
-next step for them but hasn't been built yet.
+Insulation → Scaffolding → Additional Scopes → Analysis & Summary → Reports & Export.** All 4
+disciplines now have their own internal guided sub-flow, each adapted to that discipline's actual
+structure rather than forced into an identical step count:
+
+- **Painting** (`PaintingHub.tsx`, 5 steps): Setup → Painting System → Add Team → Final Cost
+  Baseline → Cost Breakdown.
+- **Insulation** (`InsulationHub.tsx`, 5 steps): Setup → Insulation Spec → Add Team → Final Cost
+  Baseline → Cost Breakdown.
+- **Scaffolding** (`ScaffoldHub.tsx`, 4 steps): Setup → Procurement & Labour → Final Cost Baseline
+  → Cost Breakdown. No Setup/Scope/Team split here — Scaffolding is built around a single
+  "Scenario" concept (system type, geometry, site conditions, procurement, catalog, Bill of
+  Quantities), so the steps map to that instead.
+- **Additional Scopes** (`AdditionalHub.tsx`, 2 steps): Scopes & Items → Cost Breakdown. No
+  separate Setup/System/Team concept exists here either — a "scope" doubles as both its own
+  definition and its line items in one editor.
+
+Each hub reuses its underlying Tab component's exact existing state/hooks/calculations via a
+`visibleSection` prop (default `'all'`, so nothing changes wherever it isn't passed) — zero
+duplication of any calculation logic across all four.
 
 Sidebar shows live completion and a progress bar; nothing about the order is enforced
 server-side — the guided flow is a navigation aid, not a gate. The top step-progress bar itself
