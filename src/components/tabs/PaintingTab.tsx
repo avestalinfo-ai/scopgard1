@@ -26,7 +26,7 @@ const BLAST = ['Sa 2.5','Sa 3.0','St 3','Sa 2.0','SSPC-SP6','SSPC-SP10','Hand To
 const PAINT_EX = ['Internal Tank Coating','External Structural Steel','Pipeline Field Joints','Vessel Exteriors'];
 const MAX_SYSTEMS = 30;
 
-export const PaintingTab: React.FC = () => {
+export const PaintingTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'scope' | 'resources' | 'final' }> = ({ visibleSection = 'all' }) => {
   const { project, can, whatIf, addPaintingItem, updatePaintingItem, deletePaintingItem,
     deletePaintingSystem } = useStore();
   const { fmt, fmtArea, units } = useApp();
@@ -100,6 +100,136 @@ export const PaintingTab: React.FC = () => {
   const [excelModalOpen,setExcelModalOpen]=useState(false);
 
   const inp='w-full border border-gray-200 rounded-lg text-xs px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-500 bg-white hover:border-gray-300 transition-all';
+
+  // Focused single-section views for the per-discipline guided pages (see
+  // PaintingSetupStep/PaintingScopeStep/PaintingFinalStep) — same underlying
+  // state/calculations as the full 'all' view below, just showing one part.
+  if (visibleSection === 'setup') {
+    return (
+      <div className="h-full overflow-y-auto p-3">
+        <ScopeDefinitionCard tab="painting" title="Painting Scopes" description="Define coating scopes" examples={PAINT_EX} />
+      </div>
+    );
+  }
+
+  if (visibleSection === 'scope') {
+    return (
+      <div className="h-full overflow-y-auto p-3">
+        <SectionCard title="Final Cost Baseline" subtitle={`${project.paintingItems.length} items · ${fmtArea(totArea)}`} accent="teal"
+          action={canEdit&&<Button variant="primary" size="xs" onClick={openAddPi} icon={<svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/></svg>}>Add</Button>}>
+          {project.paintingItems.length===0?<EmptyState title="No painting items" action={canEdit?<Button size="sm" onClick={openAddPi}>Add First Item</Button>:undefined}/>:
+          <div className="overflow-x-auto"><table className="w-full min-w-[500px]">
+            <thead><tr className="border-b border-gray-100">
+              <th className="text-left py-1.5 text-xs font-semibold text-gray-400">Description</th>
+              <th className="text-right py-1.5 text-xs font-semibold text-gray-400">Area({units.area})</th>
+              <th className="text-left py-1.5 text-xs font-semibold text-gray-400 hidden md:table-cell">System</th>
+              <th className="text-right py-1.5 text-xs font-semibold text-gray-400">Material</th>
+              <th className="text-right py-1.5 text-xs font-semibold text-gray-400">Total</th>
+              {canEdit&&<th className="w-8" />}
+            </tr></thead>
+            <tbody>{project.paintingItems.map(item=>{
+              const c=paintCosts.find(x=>x.itemId===item.id);
+              const sys=project.paintingSystems.find(s=>s.id===item.paintingSystemId);
+              const included=includedScopeIds.has(item.scopeId);
+              return <tr key={item.id} className={`border-t border-gray-50 hover:bg-gray-50 ${!included?'opacity-40':''}`}>
+                <td className="py-1.5 text-xs text-gray-700">{item.description}</td>
+                <td className="py-1.5 text-xs text-right font-mono">{fmtArea(item.surfaceArea)}</td>
+                <td className="py-1.5 text-xs text-gray-500 hidden md:table-cell truncate max-w-[140px]">{sys?.name??'—'}</td>
+                <td className="py-1.5 text-xs text-right font-mono text-blue-600">{fmt(c?.materialCost??0)}</td>
+                <td className="py-1.5 text-xs text-right font-mono font-semibold">{fmt(c?.total??0)}</td>
+                {canEdit&&<td><div className="flex gap-0.5">
+                  <button onClick={()=>openEditPi(item)} className="p-1 text-gray-300 hover:text-navy-600 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+                  <button onClick={()=>deletePaintingItem(item.id)} className="p-1 text-gray-300 hover:text-red-500 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg></button>
+                </div></td>}
+              </tr>;
+            })}</tbody>
+            <tfoot><tr className="border-t-2 border-gray-200 bg-gray-50">
+              <td className="py-1.5 text-xs font-semibold text-gray-600">Totals</td>
+              <td className="py-1.5 text-xs text-right font-mono font-semibold text-gray-600">{fmtArea(totArea)}</td>
+              <td className="hidden md:table-cell"/>
+              <td className="py-1.5 text-xs text-right font-mono font-bold text-blue-600">{fmt(totMat)}</td>
+              <td className="py-1.5 text-xs text-right font-mono font-bold text-gray-800">{fmt(paintSub)}</td>
+              {canEdit&&<td/>}
+            </tr></tfoot>
+          </table></div>}
+        </SectionCard>
+        <Modal open={piModal} onClose={()=>setPiModal(false)} title={piEdit?'Edit Scope Item':'Add Painting Item'} size="md"
+          footer={<><Button variant="ghost" onClick={()=>setPiModal(false)}>Cancel</Button><Button variant="primary" onClick={savePi}>{piEdit?'Save':'Add'}</Button></>}>
+          <div className="space-y-3">
+            <Field label="Description" required><input className={inp} value={piForm.description} onChange={e=>setPiForm(f=>({...f,description:e.target.value}))} placeholder="e.g. Tank T-01 External"/></Field>
+            <FieldRow>
+              <Field label="Scope"><select className={inp} value={piForm.scopeId} onChange={e=>{const scopeId=e.target.value;setPiForm(f=>({...f,scopeId,surfaceArea:scopeAreaFor(scopeId)}));}}>{scopeOpts.length?scopeOpts.map(o=><option key={o.value} value={o.value}>{o.label}</option>):<option value="">Add a scope first</option>}</select></Field>
+              <Field label="Blast Standard"><select className={inp} value={piForm.blastStandard} onChange={e=>setPiForm(f=>({...f,blastStandard:e.target.value}))}>{BLAST.map(b=><option key={b} value={b}>{b}</option>)}</select></Field>
+            </FieldRow>
+            <FieldRow>
+              <Field label="Scope Surface Area" hint="Defaults from the linked Scope, but can be overridden for this item">
+                <NumRaw className={inp} value={piForm.surfaceArea} min={0} step={0.01} onChange={v=>setPiForm(f=>({...f,surfaceArea:v}))}/>
+              </Field>
+              <Field label="Painting System"><select className={inp} value={piForm.paintingSystemId} onChange={e=>setPiForm(f=>({...f,paintingSystemId:e.target.value}))}>{sysOpts.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></Field>
+            </FieldRow>
+            <Field label="Item Wastage % Override" hint={`Leave 0 to use project default (${project.wastagePercent}%)`}><div className="relative flex items-center"><NumRaw className={`${inp} pr-6`} value={piForm.wastagePercent} min={0} max={50} step={1} onChange={v=>setPiForm(f=>({...f,wastagePercent:v}))}/><span className="absolute right-2 text-gray-400 text-xs">%</span></div></Field>
+            <Field label="Notes"><input className={inp} value={piForm.notes} onChange={e=>setPiForm(f=>({...f,notes:e.target.value}))} placeholder="Optional"/></Field>
+            {piForm.surfaceArea>0&&piForm.paintingSystemId&&(()=>{
+              const sys=project.paintingSystems.find(s=>s.id===piForm.paintingSystemId);if(!sys)return null;
+              const w=piForm.wastagePercent>0?piForm.wastagePercent:project.wastagePercent;
+              const sc=calcSystemCostPerM2(sys,w);
+              const mat=sc.totalMaterialCostPerM2*piForm.surfaceArea;
+              return<div className="bg-teal-50 rounded-lg p-3 border border-teal-100 grid grid-cols-2 gap-2"><div><p className="text-xs text-teal-600">Material</p><p className="text-sm font-bold font-mono text-teal-800">{fmt(mat)}</p></div><div><p className="text-xs text-teal-600">Total</p><p className="text-sm font-bold font-mono text-teal-800">{fmt(mat)}</p></div></div>;
+            })()}
+          </div>
+        </Modal>
+      </div>
+    );
+  }
+
+  if (visibleSection === 'resources') {
+    return (
+      <div className="h-full overflow-y-auto p-3">
+        <DisciplineResourcesPanel discipline="painting" scopeOptions={scopeOpts} defaultOpen/>
+      </div>
+    );
+  }
+
+  if (visibleSection === 'final') {
+    return (
+      <div className="h-full overflow-y-auto p-3 space-y-2.5">
+        <p className="text-xs text-gray-400">Always shows the true project total (Lump Sum equivalent). Section Total = Paint + Abrasive material + crew Labour + Equipment, then Overhead/Profit/Contingency (+VAT if enabled). The Daily Rate / Per m² / Lump Sum toggle in Resources & Manpower only changes how that same total is <em>displayed</em> — it doesn't change the total itself.</p>
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
+          <KpiCard label="Section Total" value={fmt(secTotal.grandTotal)} sub={project.vatEnabled?`incl. VAT ${project.vatPercent}%`:'excl. VAT'} color="teal"/>
+          <KpiCard label="Paint + Abrasive" value={fmt(totMat)} sub={`${totLitres.toFixed(0)}L · ${totAbrKg.toFixed(0)}kg`} color="blue"/>
+          <KpiCard label="Labour" value={fmt(totLab)} sub="from Resources & Manpower" color="green"/>
+          <KpiCard label="Resources" value={fmt(resCosts.total)} sub="crew + equip" color="navy"/>
+        </div>
+        <WaterfallChartCard title="Painting Cost Build-Up" subtitle="Paint → Abrasive → Markup → Total" data={waterfall} height={250}/>
+        {barData.length>0?<GroupedBarChartCard title="Material Cost per Item" data={barData} keys={[{key:'Material',label:'Material',color:CHART_COLORS.blue}]} height={220}/>:<div className="bg-white rounded-xl border border-gray-100 p-8 text-center"><p className="text-xs text-gray-400">Add painting items to see charts</p></div>}
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+          <DonutChartCard title="Cost by Scope" data={donut.length>0?donut:[{name:'No data',value:1}]} height={200}/>
+          <AreaChartCard title="Cumulative Cost" data={cumul.length>0?cumul:[{name:'—',value:0}]} color={CHART_COLORS.teal} height={200}/>
+        </div>
+        {sysCost.length>0&&<HorizontalBarCard title="Cost by Painting System" data={sysCost} color={CHART_COLORS.navy} height={Math.max(160,sysCost.length*34+80)}/>}
+        <DetailedFinalCostCard
+          title="Painting"
+          invoiceNumber={project.meta.projectNumber}
+          totalArea={totArea}
+          totalManDays={totManDays}
+          scopeRows={scopeSummary}
+          showScopeSummary={false}
+          lines={[
+            { label: 'Paint', value: totMat - totAbr },
+            { label: 'Abrasive', value: totAbr },
+            { label: 'Labour', value: totLab },
+            { label: 'Equipment', value: resCosts.equipmentCost },
+            { label: 'Overhead', value: secTotal.overhead },
+            { label: 'Profit', value: secTotal.profit },
+            { label: 'Contingency', value: secTotal.contingency },
+            ...(project.vatEnabled ? [{ label: `VAT ${project.vatPercent}%`, value: secTotal.vat }] : []),
+            { label: 'TOTAL DUE', value: secTotal.grandTotal, emphasis: true, accent: true },
+          ]}
+          generateButton={<InvoiceButton section="painting" size="sm" variant="primary" label="Generate PDF"/>}
+        />
+      </div>
+    );
+  }
 
   const Left = <>
     <PanelLabel label="Painting & Coating — Input" right={<TabActionBar tab="painting" itemLabel="painting items"/>}/>

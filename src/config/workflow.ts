@@ -1,5 +1,5 @@
 import {
-  ClipboardList, PaintBucket, Construction,
+  ClipboardList, PaintBucket, Layers, Construction, PlusSquare,
   BarChart3, FolderOpen, LayoutDashboard, UsersRound,
   UserCog, Settings, Building2,
 } from 'lucide-react';
@@ -25,9 +25,6 @@ export interface WorkflowStep {
    * 'page'   — a normal full-page step, navigated to via setTab(). Renders
    *            with the standard step chrome (progress bar, Previous/Next).
    * 'wizard' — opens the Getting Started popup wizard instead of navigating.
-   *            Its sub-steps (Setup, Define Scope, Assign Team, Manpower &
-   *            Resources) live inside that modal, not as separate pages —
-   *            see GettingStartedWizard.tsx.
    */
   kind: 'page' | 'wizard';
   /**
@@ -38,9 +35,7 @@ export interface WorkflowStep {
   pages: WorkflowPage[];
   /**
    * Which TabIds' progress ('done'/'always' in useTabProgress()) determine
-   * this step's completion checkmark. Defaults to `pages`' ids when omitted
-   * — only needed when a step (like the wizard) tracks progress on TabIds
-   * that aren't part of its own `pages` routing list.
+   * this step's completion checkmark. Defaults to `pages`' ids when omitted.
    */
   progressTabs?: TabId[];
 }
@@ -49,41 +44,56 @@ export interface WorkspaceItem {
   id: TabId;
   label: string;
   icon: LucideIcon;
-  permission?: PermissionKey; // at least one of these must pass
+  permission?: PermissionKey;
   anyPermissions?: PermissionKey[];
 }
 
 // ─── THE GUIDED ESTIMATION WORKFLOW ────────────────────────────────────────────
-// Single source of truth: sidebar order, the Previous/Next buttons, and the
-// top progress bar all read from it.
+// Painting, Insulation, Scaffolding, and Additional Scopes are separate
+// top-level steps again (each a "real page", not grouped) — Painting now has
+// its own internal 5-step guided flow (see PaintingHub.tsx: Setup -> Painting
+// System -> Add Team -> Final Cost Baseline -> Cost Breakdown). Insulation/
+// Scaffolding/Additional keep their existing single-page layout for now —
+// same treatment as Painting is planned but not yet built for those three.
 export const WORKFLOW_STEPS: WorkflowStep[] = [
   {
     id: 'getting-started', step: 1, label: 'Getting Started', shortLabel: 'Start',
-    description: 'Setup, scope, team & resources — one guided popup',
+    description: 'Project setup & team',
     icon: ClipboardList,
     kind: 'wizard',
     pages: [],
-    progressTabs: ['setup', 'painting', 'insulation', 'resources'],
+    progressTabs: ['setup'],
   },
   {
-    id: 'painting-systems', step: 2, label: 'Painting Systems', shortLabel: 'Systems',
-    description: 'Coating build-ups used by Painting scope items',
+    id: 'painting', step: 2, label: 'Painting', shortLabel: 'Painting',
+    description: 'Setup, system, team & final cost baseline',
     icon: PaintBucket,
     kind: 'page',
-    pages: [{ id: 'systems', label: 'Painting Systems' }],
+    pages: [{ id: 'painting', label: 'Painting' }],
   },
   {
-    id: 'scaffolding-additional', step: 3, label: 'Scaffolding / Additional', shortLabel: 'Scaffolding',
-    description: 'Scaffold scenarios and any other scopes outside the core disciplines',
+    id: 'insulation', step: 3, label: 'Insulation', shortLabel: 'Insulation',
+    description: 'Insulation scope, resources & costs',
+    icon: Layers,
+    kind: 'page',
+    pages: [{ id: 'insulation', label: 'Insulation' }],
+  },
+  {
+    id: 'scaffolding', step: 4, label: 'Scaffolding', shortLabel: 'Scaffolding',
+    description: 'Scaffold scenarios & builds',
     icon: Construction,
     kind: 'page',
-    pages: [
-      { id: 'scaffolding', label: 'Scaffolding' },
-      { id: 'additional', label: 'Additional' },
-    ],
+    pages: [{ id: 'scaffolding', label: 'Scaffolding' }],
   },
   {
-    id: 'analysis-summary', step: 4, label: 'Analysis & Summary', shortLabel: 'Summary',
+    id: 'additional', step: 5, label: 'Additional Scopes', shortLabel: 'Additional',
+    description: 'Any other scopes outside the core disciplines',
+    icon: PlusSquare,
+    kind: 'page',
+    pages: [{ id: 'additional', label: 'Additional Scopes' }],
+  },
+  {
+    id: 'analysis-summary', step: 6, label: 'Analysis & Summary', shortLabel: 'Summary',
     description: 'Costs, charts, KPIs, EVM & baseline analysis',
     icon: BarChart3,
     kind: 'page',
@@ -93,7 +103,7 @@ export const WORKFLOW_STEPS: WorkflowStep[] = [
     ],
   },
   {
-    id: 'reports-export', step: 5, label: 'Reports & Export', shortLabel: 'Reports',
+    id: 'reports-export', step: 7, label: 'Reports & Export', shortLabel: 'Reports',
     description: 'PDF/Excel, invoices, project history & activity log',
     icon: FolderOpen,
     kind: 'page',
@@ -107,11 +117,6 @@ export const WORKFLOW_STEPS: WorkflowStep[] = [
 export const TOTAL_WORKFLOW_STEPS = WORKFLOW_STEPS.length;
 
 // ─── NON-LINEAR WORKSPACE AREAS ────────────────────────────────────────────────
-// These don't belong to a single ordered pipeline (you might check the
-// Dashboard at any point), so they get their own sidebar section without
-// step numbering, but the same "one focused page" treatment. Team stays
-// here too (in addition to being the wizard's "Assign Team" step) so it's
-// still quickly reachable for a one-off edit without reopening the wizard.
 export const WORKSPACE_ITEMS: WorkspaceItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'team', label: 'Team', icon: UsersRound, anyPermissions: ['manageTeam', 'viewTeam'] },
@@ -132,7 +137,6 @@ export function getVisibleWorkspaceItems(can: (p: PermissionKey) => boolean): Wo
   });
 }
 
-/** Finds the step that contains the given page (TabId) as a routable page — NOT progressTabs. */
 export function stepIndexFor(tab: TabId): number {
   return WORKFLOW_STEPS.findIndex(s => s.pages.some(p => p.id === tab));
 }
@@ -145,7 +149,6 @@ export function isWorkflowStep(tab: TabId): boolean {
   return stepIndexFor(tab) !== -1;
 }
 
-/** A step's own progress-tracking TabIds — progressTabs if set, else its routable pages. */
 export function progressTabsFor(step: WorkflowStep): TabId[] {
   return step.progressTabs ?? step.pages.map(p => p.id);
 }

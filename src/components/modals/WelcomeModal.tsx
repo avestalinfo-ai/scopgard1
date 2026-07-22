@@ -41,8 +41,8 @@ export const WelcomeModal: React.FC = () => {
         {/* ── Header ── */}
         <div className="bg-gradient-to-r from-navy-900 to-navy-700 px-6 py-5 flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden bg-white">
-              <img src="/logo-icon.png" alt="Scopgard" className="w-full h-full object-contain p-1"/>
+            <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden">
+              <img src="/logo-icon.png" alt="Scopgard" className="w-full h-full object-contain"/>
             </div>
             <div>
               <h2 className="text-lg font-bold text-white">

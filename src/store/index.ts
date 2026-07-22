@@ -82,6 +82,10 @@ interface Store extends AppState {
   openGettingStarted: (atStep?: number) => void;
   closeGettingStarted: () => void;
   setGettingStartedStep: (step: number) => void;
+  // Whether the top step-progress bar (WorkflowChrome) is shown. Persisted —
+  // a user's "hide this" choice should stick across sessions.
+  progressBarVisible: boolean;
+  toggleProgressBarVisible: () => void;
   // Project
   updateMeta: (meta: Partial<ProjectMeta>) => void;
   updateSetup: (setup: Partial<ProjectSetup>) => void;
@@ -355,6 +359,9 @@ export const useStore = create<Store>()(
       openGettingStarted: (atStep = 0) => set({ gettingStartedOpen: true, gettingStartedStep: atStep }),
       closeGettingStarted: () => set({ gettingStartedOpen: false }),
       setGettingStartedStep: (step) => set({ gettingStartedStep: step }),
+
+      progressBarVisible: true,
+      toggleProgressBarVisible: () => set(s => ({ progressBarVisible: !s.progressBarVisible })),
 
       // Project meta + setup — synced both ways
       updateMeta: (meta) => set(s=>({ project:{ ...s.project, meta:{ ...s.project.meta, ...meta, updatedAt:now() } } })),
@@ -1122,6 +1129,7 @@ export const useStore = create<Store>()(
         designations:state.designations, betaOnboardingDismissed:state.betaOnboardingDismissed,
         termsAcceptedVersion:state.termsAcceptedVersion, termsAcceptedAt:state.termsAcceptedAt,
         privacyAcceptedVersion:state.privacyAcceptedVersion, privacyAcceptedAt:state.privacyAcceptedAt,
+        progressBarVisible:state.progressBarVisible,
       }),
     }
   )

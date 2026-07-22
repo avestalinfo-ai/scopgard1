@@ -34,7 +34,7 @@ export const Header: React.FC<{ onOpenSearch?: () => void; onOpenMenu?: () => vo
             <Menu className="w-5 h-5" />
           </button>
         )}
-        <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden bg-white">
+        <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
           <img src="/logo-icon.png" alt="Scopgard" className="w-full h-full object-contain"/>
         </div>
         <div className="hidden sm:block">

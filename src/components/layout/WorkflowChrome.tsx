@@ -19,7 +19,7 @@ export const WorkflowChrome: React.FC<Props> = ({ tabId, children }) => {
 };
 
 const StepChrome: React.FC<Props> = ({ tabId, children }) => {
-  const { setTab, openGettingStarted } = useStore();
+  const { setTab, openGettingStarted, progressBarVisible, toggleProgressBarVisible } = useStore();
   const progress = useTabProgress();
   const [justSaved, setJustSaved] = useState(false);
 
@@ -31,12 +31,12 @@ const StepChrome: React.FC<Props> = ({ tabId, children }) => {
   const isDone = step.pages.some(p => progress[p.id] === 'done' || progress[p.id] === 'always');
   const hasSubPages = step.pages.length > 1;
 
-  // Wizard-kind steps (currently only "Getting Started") have no routable
-  // page of their own — going "back" to one means reopening the popup at
-  // its last page (Manpower & Resources), not navigating to a TabId.
+  // Wizard-kind steps (currently only "Getting Started", 2 pages: Setup and
+  // Assign Team) have no routable page of their own — going "back" to one
+  // means reopening the popup at its last page, not navigating to a TabId.
   const goToStep = (target: typeof prevStep) => {
     if (!target) return;
-    if (target.kind === 'wizard') openGettingStarted(3);
+    if (target.kind === 'wizard') openGettingStarted(1);
     else setTab(target.pages[0].id);
   };
 
@@ -52,37 +52,53 @@ const StepChrome: React.FC<Props> = ({ tabId, children }) => {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Step progress bar */}
-      <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 pt-3 pb-2.5">
-        {prevStep && (
-          <button
-            onClick={() => goToStep(prevStep)}
-            className="inline-flex items-center gap-1 text-xs font-medium text-navy-500 hover:text-navy-700 mb-1.5"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" /> Back to {prevStep.label}
+      {/* Step progress bar — collapses to a thin strip with just a "Show
+          progress" toggle when hidden (persisted per-user via the store). */}
+      {!progressBarVisible ? (
+        <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 py-1.5 flex items-center justify-between">
+          <p className="text-xs font-medium text-gray-500 truncate">Step {step.step} of {TOTAL_WORKFLOW_STEPS} — {step.label}</p>
+          <button onClick={toggleProgressBarVisible} className="text-[11px] font-medium text-navy-500 hover:text-navy-700 flex-shrink-0 ml-2">
+            Show progress
           </button>
-        )}
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-sm font-bold text-gray-800 truncate">
-              Step {step.step} of {TOTAL_WORKFLOW_STEPS} — {step.label}
-            </h1>
-            <p className="text-xs text-gray-500 mt-0.5">{step.description}</p>
-          </div>
-          {isDone && (
-            <span className="flex-shrink-0 inline-flex items-center gap-1 text-xs font-medium text-teal-600 bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Complete
-            </span>
-          )}
         </div>
-        <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden mt-2.5">
-          <div className="h-full bg-teal-500 rounded-full transition-all duration-300" style={{ width: `${percent}%` }} />
+      ) : (
+      <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 pt-3 pb-2.5">
+        <div className="flex items-center justify-between mb-1.5">
+          {prevStep ? (
+            <button
+              onClick={() => goToStep(prevStep)}
+              className="inline-flex items-center gap-1 text-xs font-medium text-navy-500 hover:text-navy-700"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" /> Back to {prevStep.label}
+            </button>
+          ) : <span />}
+          <button onClick={toggleProgressBarVisible} className="text-[11px] font-medium text-gray-400 hover:text-gray-600 flex-shrink-0">
+            Hide progress
+          </button>
+        </div>
+        <div className="max-w-md">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-sm font-bold text-gray-800 truncate">
+                Step {step.step} of {TOTAL_WORKFLOW_STEPS} — {step.label}
+              </h1>
+              <p className="text-xs text-gray-500 mt-0.5">{step.description}</p>
+            </div>
+            {isDone && (
+              <span className="flex-shrink-0 inline-flex items-center gap-1 text-xs font-medium text-teal-600 bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Complete
+              </span>
+            )}
+          </div>
+          <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden mt-2.5">
+            <div className="h-full bg-teal-500 rounded-full transition-all duration-300" style={{ width: `${percent}%` }} />
+          </div>
         </div>
 
         {/* Sub-tabs — only rendered when this step groups more than one
-            existing page (e.g. Scope Definition = Painting + Insulation).
-            Switching here does NOT change the step index / progress bar;
-            it's purely "which page within this step am I looking at". */}
+            existing page. Switching here does NOT change the step index /
+            progress bar; it's purely "which page within this step am I
+            looking at". */}
         {hasSubPages && (
           <div className="flex gap-1 mt-2.5 -mb-px">
             {step.pages.map(p => (
@@ -99,6 +115,7 @@ const StepChrome: React.FC<Props> = ({ tabId, children }) => {
           </div>
         )}
       </div>
+      )}
 
       {/* Step content */}
       <div className="flex-1 overflow-hidden min-h-0">{children}</div>

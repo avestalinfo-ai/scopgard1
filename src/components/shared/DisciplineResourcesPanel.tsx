@@ -14,6 +14,11 @@ interface Props {
    *  elsewhere (e.g. the general "Resources" tab, which is for
    *  equipment/consumables not tied to a Painting/Insulation crew). */
   hidePersonnel?: boolean;
+  /** Start expanded rather than collapsed — for when this panel is the only
+   *  content on its own dedicated page (e.g. Painting's "Add Team" step),
+   *  vs. embedded alongside other sections where collapsed-by-default is
+   *  the right call. */
+  defaultOpen?: boolean;
 }
 
 type RateView = 'daily' | 'per_m2' | 'lump_sum';
@@ -31,7 +36,7 @@ const EQUIP_CATEGORIES = [
 
 const RESOURCE_UNITS = ['kg', 'litres', 'packs', 'rolls', 'boxes', 'sheets', 'bags', 'm', 'nr'];
 
-export const DisciplineResourcesPanel: React.FC<Props> = ({ discipline, scopeOptions, hidePersonnel = false }) => {
+export const DisciplineResourcesPanel: React.FC<Props> = ({ discipline, scopeOptions, hidePersonnel = false, defaultOpen = false }) => {
   const { project, can, whatIf, addResourceTeam, updateResourceTeam, deleteResourceTeam,
     addTeamMember, updateTeamMember, deleteTeamMember, addEquipment, updateEquipment, deleteEquipment,
     addConsumable, updateConsumable, deleteConsumable } = useStore();
@@ -256,7 +261,7 @@ export const DisciplineResourcesPanel: React.FC<Props> = ({ discipline, scopeOpt
           : `${totalHeads} personnel · ${myTeams.length} teams · ${fmt(totalCost)}`}
         accent="green"
         collapsible
-        defaultOpen={false}
+        defaultOpen={defaultOpen}
         icon={
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}

@@ -1,4 +1,66 @@
-# CHANGELOG — Getting Started Popup Wizard + Correction
+# CHANGELOG — New Shield Logo + Workflow Restructure (Painting reference implementation)
+
+First pass on the "Create THIS theme" design brief (16-page PDF). Two things fully done in this
+round; the rest of that brief tracked below as explicit next steps, not silently skipped.
+
+### Done: New logo
+- Extracted the shield mark + "Scopgard" wordmark directly from the PDF's embedded images (not
+  redrawn/approximated), isolated the shield's navy backdrop into true transparency via chroma-key,
+  and regenerated the full icon set (favicons, PWA icons incl. maskable, Apple touch icon, in-app
+  header/login logo) at the same file paths as before — no code changes needed to pick these up.
+- Fixed 3 spots that wrapped the new logo in a white box: `Header.tsx`, `LoginScreen.tsx`,
+  `WelcomeModal.tsx`. The new shield's outline is itself white and reads correctly directly on the
+  navy backgrounds it's placed on — boxed in white, that outline disappeared. Caught by rendering
+  each context and looking, not assumed from the file swap alone.
+
+### Done: Painting workflow restructure (reference implementation for the other 3 disciplines)
+- **Sidebar reverted to separate top-level items** — Painting / Insulation / Scaffolding /
+  Additional Scopes, replacing the grouped "Scope Definition" / "Scaffolding & Additional" steps
+  from the previous round. Painting Systems is no longer its own sidebar entry.
+- **`PaintingHub.tsx`** (new) — Painting is now a real page (not a popup) with its own 5-step
+  internal sub-navigation: **Setup → Painting System → Add Team → Final Cost Baseline → Cost
+  Breakdown**, Previous/Next between each, matching the flowchart's "Separate Page" structure.
+  "Add Team" and "Manpower/Equipment/Consumables" are one combined step, not three separate ones —
+  in this app's actual data model a Team already bundles all three (adding a team adds its
+  manpower + equipment + consumables together), so splitting them into hard-separated tabs would
+  fight how the data is actually structured rather than just reorganize its presentation.
+- `PaintingTab.tsx` gained a `visibleSection` prop (`'all' | 'setup' | 'scope' | 'resources' |
+  'final'`, default `'all'` so the original full-page layout is unchanged wherever nothing passes
+  this prop) — each hub step reuses the exact same state, hooks, and calculations as the original
+  single-page Painting tab, just rendering one section at a time. Zero duplication of calculation
+  logic. "Painting Items" renamed to "Final Cost Baseline" in the new hub only — the legacy 'all'
+  view keeps the old label.
+- **`GettingStartedWizard.tsx` reduced from 4 pages to 2** (Project Setup → Assign Team). Define
+  Scope and Manpower & Resources used to live here, but now that each discipline owns those
+  internally (Painting first), keeping them in both places would mean two different places to do
+  the same thing. **This is an inference, not an explicit instruction** — flagged here and in the
+  file's own comment so it's easy to reverse if that's not what was wanted.
+- **Step progress bar** (`WorkflowChrome.tsx`) shrunk to a `max-w-md` block (roughly half its
+  previous full-width footprint) and gained a **Hide progress / Show progress** toggle
+  (`progressBarVisible` in the store, persisted per-user) — collapses to a thin one-line strip
+  when hidden rather than disappearing entirely, so you always still know which step you're on.
+
+### Explicitly not done yet (tracked, not silently skipped)
+The full PDF brief covers considerably more than this round — by design, agreed to build the
+Painting pattern first, confirm it's right, then replicate to the other 3 disciplines rather than
+build all 4 blind:
+- Insulation / Scaffolding / Additional Scopes getting the same hub treatment as Painting.
+- New card recipe (`bg-navy-900 border-navy-700 rounded-3xl ... hover:border-teal-500/50`) and
+  dark-themed redesign of the Setup form / entry fields.
+- Activating the existing Metric/Imperial toggle so it actually converts labels and values
+  (currently a preference that's stored but not read anywhere in calculations/display).
+- Searchable currency dropdown.
+- Full marketing-style pre-login landing page (nav, pricing, feature grid, "Start 14-Day Free
+  Trial") replacing the current sign-in screen.
+- Auditing what the existing Summary/Detailed/Quotation/Invoice "Display Mode" toggle currently
+  does vs. what's still a no-op.
+- New "Subcontractors" resource type — named in the Insulation/General Resources flowcharts but
+  doesn't exist anywhere in the current data model (no type, no store fields) — this is a genuinely
+  new feature, not a reorganization, whenever those disciplines' turn comes up.
+
+---
+
+
 
 Restructures the front of the guided workflow into a popup wizard, per explicit direction. Also
 corrects a prior misread of an earlier request, and fixes a real duplicate-totals confusion.

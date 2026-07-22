@@ -361,29 +361,35 @@ wrangler pages deploy dist --project-name=scopgard
 
 ## 12. Workflow Guide
 
-The guided estimation flow has two parts now:
+The guided estimation flow has two parts:
 
-**1. Getting Started (popup wizard)** — Sidebar step 1. Clicking it opens a modal wizard with four
-pages: **Setup → Define Scope (Painting/Insulation) → Assign Team → Manpower & Resources**, each
-with Back/Next. These aren't separate full pages anymore — they're a self-contained popup sequence
-(`GettingStartedWizard.tsx`), reusing the same `SetupStep` / `PaintingTab` / `InsulationTab` /
-`TeamTab` / `ResourcesTab` components as before, just embedded in a dialog instead of routed as
-individual pages. Finishing the wizard takes you straight to Analysis & Summary — the page that
-pulls everything together into costs, charts, and KPIs.
+**1. Getting Started (popup wizard)** — Sidebar step 1. Opens a modal with 2 pages: **Project
+Setup → Assign Team**, each with Back/Next (`GettingStartedWizard.tsx`, reusing `SetupStep` and
+`TeamTab` unchanged). Finishing takes you to the Painting page. Scope definition and
+manpower/resources used to live in this popup too, but each discipline now owns those internally
+(see below) — duplicating them here as well would mean two different places to do the same thing.
 
-**2. The remaining 4 sidebar steps are still normal full pages**, same as before: **Painting
-Systems → Scaffolding/Additional → Analysis & Summary → Reports & Export.** Each has Previous /
-Save & Continue controls; "Previous" from Painting Systems reopens the wizard at its last page
-rather than navigating to a page, since step 1 isn't a page. Sidebar shows live completion (n/5)
-and a progress bar. Nothing about the order is enforced server-side — the guided flow is a
-navigation aid, not a gate.
+**2. Each discipline is its own top-level sidebar step and a real page** — **Painting →
+Insulation → Scaffolding → Additional Scopes → Analysis & Summary → Reports & Export.** Painting
+has its own internal 5-step guided sub-flow (`PaintingHub.tsx`): **Setup → Painting System → Add
+Team → Final Cost Baseline → Cost Breakdown**, each reusing the existing Painting components via a
+`visibleSection` prop rather than duplicating any calculation logic — `PaintingTab`'s `'setup'` /
+`'scope'` / `'resources'` / `'final'` modes, plus the standalone `PaintingSystemsStep`. "Final Cost
+Baseline" is the items table (previously labelled "Painting Items"); "Cost Breakdown" is the
+charts + VAT/markup + PDF export card — these are two separate steps, not merged. Insulation,
+Scaffolding, and Additional Scopes are single-page for now — the same hub treatment is a natural
+next step for them but hasn't been built yet.
+
+Sidebar shows live completion and a progress bar; nothing about the order is enforced
+server-side — the guided flow is a navigation aid, not a gate. The top step-progress bar itself
+can be collapsed to a thin strip via "Hide progress" (persisted per-user) if it's taking up too
+much space; "Show progress" brings it back.
 
 Everything else (Dashboard, Team, Organizations, HR, Preferences) lives in the sidebar's
 non-linear **Workspace** section below the workflow. Team is deliberately in both places — it's
-"Assign Team" inside the wizard, and also a standalone Workspace item for a quick edit later
-without reopening the whole wizard. Each Workspace page has a "back to workflow" link that jumps
-to wherever you last left off (the wizard, if Setup/Scope/Resources aren't all done yet; otherwise
-the first incomplete full-page step).
+"Assign Team" inside the Getting Started wizard, and also a standalone Workspace item for a quick
+edit later without reopening the wizard. Each Workspace page has a "back to workflow" link that
+jumps to wherever you last left off.
 
 HR (Workspace → HR) has its own internal guided sub-flow, independent of the main workflow:
 Employee Directory → Teams → Leave → Certifications → Org Chart → Designations, then Compliance

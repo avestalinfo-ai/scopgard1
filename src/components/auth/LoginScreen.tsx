@@ -106,8 +106,8 @@ export const LoginScreen: React.FC = () => {
 
       <div className="relative w-full max-w-lg">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white shadow-lg mb-4 overflow-hidden">
-            <img src="/logo-icon.png" alt="Scopgard" className="w-full h-full object-contain p-1.5" />
+          <div className="inline-flex items-center justify-center w-20 h-20 mb-4">
+            <img src="/logo-icon.png" alt="Scopgard" className="w-full h-full object-contain" />
           </div>
           <h1 className="text-3xl font-bold text-white tracking-tight">Scopgard</h1>
           <p className="text-navy-300 text-sm mt-1 font-medium">EPC <span className="text-teal-400">v1.0</span></p>

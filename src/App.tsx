@@ -18,10 +18,10 @@ import { GlobalSettings } from './components/GlobalSettings';
 import { GlobalSearch } from './components/shared/GlobalSearch';
 import { SetupStep } from './components/tabs/SetupStep';
 import { PaintingSystemsStep } from './components/tabs/PaintingSystemsStep';
+import { PaintingHub } from './components/tabs/PaintingHub';
 import { GettingStartedWizard } from './components/shared/GettingStartedWizard';
 import { OrganizationsPanel } from './components/settings/OrganizationsPanel';
 import { acceptOrgInvite } from './lib/supabase/orgService';
-import { PaintingTab } from './components/tabs/PaintingTab';
 import { InsulationTab } from './components/tabs/InsulationTab';
 import { ResourcesTab } from './components/tabs/ResourcesTab';
 import { AdditionalTab } from './components/tabs/AdditionalTab';
@@ -41,7 +41,7 @@ function TabContent() {
   switch (activeTab) {
     case 'setup':        return <SetupStep />;
     case 'dashboard':    return <ProjectDashboard />;
-    case 'painting':     return <PaintingTab />;
+    case 'painting':     return <PaintingHub />;
     case 'systems':      return <PaintingSystemsStep />;
     case 'insulation':   return <InsulationTab />;
     case 'resources':    return <ResourcesTab />;
