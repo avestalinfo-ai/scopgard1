@@ -19,7 +19,8 @@ const fmtN = (n: number, symbol = '₦') =>
 
 const today = () => new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
 
-const invoiceNo = () => `INV-${Date.now().toString().slice(-8)}`;
+const invoiceNo = (mode: 'invoice' | 'quotation' = 'invoice') =>
+  `${mode === 'quotation' ? 'QUO' : 'INV'}-${Date.now().toString().slice(-8)}`;
 
 // ─── TEXT FIT HELPER — truncates text with an ellipsis so it never overflows
 // its allotted width, which was the root cause of misaligned PDF output.
@@ -172,6 +173,19 @@ function drawTable(
 }
 
 // ─── TOTALS BOX ──────────────────────────────────────────────────────────────
+// Quotation mode hides the internal Overhead/Profit/Contingency breakdown —
+// a client shouldn't see your margin structure — while keeping every other
+// line item (material, labour, equipment, subtotal, final total) exactly as
+// they'd appear on a full Invoice. The final total itself is unaffected;
+// only these three percentage-based markup rows are omitted from display.
+function stripMarkupRows(
+  lines: { label: string; value: string; bold?: boolean; accent?: boolean }[],
+  mode: 'invoice' | 'quotation'
+): { label: string; value: string; bold?: boolean; accent?: boolean }[] {
+  if (mode !== 'quotation') return lines;
+  return lines.filter(l => !/^(Overhead|Profit|Contingency)/.test(l.label));
+}
+
 function drawTotalsBox(
   doc: jsPDF,
   lines: { label: string; value: string; bold?: boolean; accent?: boolean }[],
@@ -229,16 +243,18 @@ function drawSectionLabel(doc: jsPDF, label: string, y: number): number {
 // ═══════════════════════════════════════════════════════════════════════════
 
 export type InvoiceSection = 'painting' | 'insulation' | 'resources' | 'additional' | 'full';
+export type DocumentMode = 'invoice' | 'quotation';
 
 export function generateInvoice(
   section: InvoiceSection,
   project: ProjectData,
   company: CompanyProfile,
   whatIf: WhatIfConfig,
-  currencySymbol = '$'
+  currencySymbol = '$',
+  mode: DocumentMode = 'invoice'
 ): void {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-  const invNo = invoiceNo();
+  const invNo = invoiceNo(mode);
   const f = (n: number) => fmtN(n, currencySymbol);
 
   const paintCosts  = calcPaintingCosts(project, whatIf);
@@ -261,12 +277,13 @@ export function generateInvoice(
   const insCostsIncluded   = filterCostsByIncludedScope(insCosts, project.insulationItems, includedScopeIds);
   const resCostsIncluded   = filterResourceCostsByIncludedScope(resCosts, project, includedScopeIds);
 
+  const docWord = mode === 'quotation' ? 'QUOTATION' : 'INVOICE';
   const titleMap: Record<InvoiceSection, string> = {
-    painting:   'PAINTING INVOICE',
-    insulation: 'INSULATION INVOICE',
-    resources:  'RESOURCES INVOICE',
-    additional: 'ADDITIONAL WORKS INVOICE',
-    full:       'PROJECT INVOICE',
+    painting:   `PAINTING ${docWord}`,
+    insulation: `INSULATION ${docWord}`,
+    resources:  `RESOURCES ${docWord}`,
+    additional: `ADDITIONAL WORKS ${docWord}`,
+    full:       `PROJECT ${docWord}`,
   };
 
   let y = drawHeader(doc, company, titleMap[section], project, invNo);
@@ -317,7 +334,7 @@ export function generateInvoice(
       const oh = pt * (project.overheadPercent / 100);
       const pr = (pt + oh) * (project.profitPercent / 100);
       const co = (pt + oh + pr) * (project.contingencyPercent / 100);
-      y = drawTotalsBox(doc, [
+      y = drawTotalsBox(doc, stripMarkupRows([
         { label: 'Paint Material',    value: f(pm) },
         { label: 'Paint Labour (per-item)', value: f(pl) },
         { label: 'Crew Labour (Resources & Manpower)', value: f(paintCrew.labourCost) },
@@ -327,13 +344,13 @@ export function generateInvoice(
         { label: `Profit (${project.profitPercent}%)`,     value: f(pr) },
         { label: `Contingency (${project.contingencyPercent}%)`, value: f(co) },
         { label: 'TOTAL DUE',         value: f(pt + oh + pr + co), bold: true, accent: true },
-      ], y);
+      ], mode), y);
     } else {
-      y = drawTotalsBox(doc, [
+      y = drawTotalsBox(doc, stripMarkupRows([
         { label: 'Paint Material', value: f(pm) },
         { label: 'Paint Labour (per-item)', value: f(pl) },
         { label: 'Section Total (items only — crew shown in Resources section below)', value: f(paintItemsTotal), bold: true },
-      ], y);
+      ], mode), y);
     }
     y += 6;
   }
@@ -390,7 +407,7 @@ export function generateInvoice(
       const oh = it * (project.overheadPercent / 100);
       const pr = (it + oh) * (project.profitPercent / 100);
       const co = (it + oh + pr) * (project.contingencyPercent / 100);
-      y = drawTotalsBox(doc, [
+      y = drawTotalsBox(doc, stripMarkupRows([
         { label: 'Insulation Material', value: f(insMat) },
         { label: 'Accessories (Cladding/Banding/Fasteners/Sealant)', value: f(accessories) },
         { label: 'Insulation Labour (per-item)', value: f(il) },
@@ -401,14 +418,14 @@ export function generateInvoice(
         { label: `Profit (${project.profitPercent}%)`,     value: f(pr) },
         { label: `Contingency (${project.contingencyPercent}%)`, value: f(co) },
         { label: 'TOTAL DUE',           value: f(it + oh + pr + co), bold: true, accent: true },
-      ], y);
+      ], mode), y);
     } else {
-      y = drawTotalsBox(doc, [
+      y = drawTotalsBox(doc, stripMarkupRows([
         { label: 'Insul. Material',  value: f(insMat) },
         { label: 'Insul. Accessories', value: f(accessories) },
         { label: 'Insul. Labour (per-item)', value: f(il) },
         { label: 'Section Total (items only — crew shown in Resources section below)', value: f(insItemsTotal), bold: true },
-      ], y);
+      ], mode), y);
     }
     y += 6;
   }
@@ -490,7 +507,7 @@ export function generateInvoice(
       const oh = rt * (project.overheadPercent / 100);
       const pr = (rt + oh) * (project.profitPercent / 100);
       const co = (rt + oh + pr) * (project.contingencyPercent / 100);
-      y = drawTotalsBox(doc, [
+      y = drawTotalsBox(doc, stripMarkupRows([
         { label: 'Labour Total',     value: f(rl) },
         { label: 'Equipment Total',  value: f(re) },
         { label: 'Subtotal',         value: f(rt), bold: true },
@@ -498,13 +515,13 @@ export function generateInvoice(
         { label: `Profit (${project.profitPercent}%)`,     value: f(pr) },
         { label: `Contingency (${project.contingencyPercent}%)`, value: f(co) },
         { label: 'TOTAL DUE',        value: f(rt + oh + pr + co), bold: true, accent: true },
-      ], y);
+      ], mode), y);
     } else {
-      y = drawTotalsBox(doc, [
+      y = drawTotalsBox(doc, stripMarkupRows([
         { label: 'Labour',        value: f(rl) },
         { label: 'Equipment',     value: f(re) },
         { label: 'Section Total', value: f(rt), bold: true },
-      ], y);
+      ], mode), y);
     }
     y += 6;
   }
@@ -543,17 +560,17 @@ export function generateInvoice(
       const oh = at * (project.overheadPercent / 100);
       const pr = (at + oh) * (project.profitPercent / 100);
       const co = (at + oh + pr) * (project.contingencyPercent / 100);
-      y = drawTotalsBox(doc, [
+      y = drawTotalsBox(doc, stripMarkupRows([
         { label: 'Additional Subtotal', value: f(at), bold: true },
         { label: `Overhead (${project.overheadPercent}%)`, value: f(oh) },
         { label: `Profit (${project.profitPercent}%)`,     value: f(pr) },
         { label: `Contingency (${project.contingencyPercent}%)`, value: f(co) },
         { label: 'TOTAL DUE',           value: f(at + oh + pr + co), bold: true, accent: true },
-      ], y);
+      ], mode), y);
     } else {
-      y = drawTotalsBox(doc, [
+      y = drawTotalsBox(doc, stripMarkupRows([
         { label: 'Section Total', value: f(at), bold: true },
-      ], y);
+      ], mode), y);
     }
     y += 6;
   }
@@ -562,7 +579,7 @@ export function generateInvoice(
   if (section === 'full') {
     if (y > 210) { doc.addPage(); y = 20; }
     y = drawSectionLabel(doc, '5. GRAND SUMMARY', y);
-    y = drawTotalsBox(doc, [
+    y = drawTotalsBox(doc, stripMarkupRows([
       { label: 'Painting & Coating',     value: f(totals.paintingMaterial + totals.paintingLabour) },
       { label: 'Insulation Works',       value: f(totals.insulationMaterial + totals.insulationLabour) },
       { label: 'Resources & Equipment',  value: f(totals.resourcesLabour + totals.resourcesEquipment) },
@@ -573,7 +590,7 @@ export function generateInvoice(
       { label: `Profit Margin (${project.profitPercent}%)`, value: f(totals.profit) },
       { label: `Contingency (${project.contingencyPercent}%)`, value: f(totals.contingency) },
       { label: 'GRAND TOTAL',            value: f(totals.grandTotal), bold: true, accent: true },
-    ], y);
+    ], mode), y);
   }
 
   // ── TERMS & PAYMENT ───────────────────────────────────────────────────────

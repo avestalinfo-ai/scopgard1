@@ -24,7 +24,7 @@ const SHORTCUTS = [
 
 export const PreferencesTab: React.FC = () => {
   const { themeId, setTheme, theme, isDark } = useTheme();
-  const { unitSystem, setUnitSystem, displayMode, setDisplayMode } = useApp();
+  const { unitSystem, setUnitSystem } = useApp();
   const { company, updateCompany, can } = useStore();
   const canEdit = can('editCompanyProfile');
   const [legalDoc, setLegalDoc] = useState<'terms' | 'privacy' | 'dpa' | null>(null);

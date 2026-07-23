@@ -1,4 +1,43 @@
-# CHANGELOG — Searchable Currency Dropdown
+# CHANGELOG — Display Mode: Made It Actually Do Something
+
+### Audit findings (before any code changed)
+Traced every file touching `displayMode` and found it was a complete no-op: the Settings picker
+saved your choice correctly, but nothing in the app ever read it back to change anything.
+`SummaryTab.tsx` destructured it and never used it again; `PreferencesTab.tsx` destructured both
+`displayMode` and `setDisplayMode` and used neither (a dead, unrendered duplicate of the one real
+control in `GlobalSettings.tsx`). Separately, a fully-working PDF invoice generator already
+existed (`invoiceGenerator.ts`) but had zero connection to this toggle — there was no
+`generateQuotation()` or any Quotation concept anywhere in the code, only the button label.
+
+### Added — now genuinely wired up
+- **Summary vs Detailed** (`SummaryTab.tsx`): Summary now shows only the hero KPI cards, with a
+  note pointing to Settings to switch; Detailed (and Quotation/Invoice, since those are about PDF
+  output rather than on-screen display) show the full waterfall/donut/cost-breakdown/benchmark
+  view exactly as before.
+- **Quotation as a real document type** (`invoiceGenerator.ts`): `generateInvoice()` now takes a
+  `mode: 'invoice' | 'quotation'` parameter. Quotation mode hides the Overhead/Profit/Contingency
+  breakdown rows (client shouldn't see margin structure) via a new `stripMarkupRows()` helper
+  applied to all 9 totals-box calls in the file — every line item, subtotal, and the final total
+  itself are otherwise identical to a full Invoice. Title changes to "…QUOTATION" and the
+  reference number prefix changes to `QUO-` instead of `INV-`.
+- `InvoiceButton.tsx` (used on every discipline hub's Cost Breakdown page) and `SummaryTab.tsx`'s
+  Export PDF button both now read the Display Mode setting and automatically generate a Quotation
+  instead of an Invoice when that's selected — button labels update too ("Painting Quotation" vs
+  "Painting Invoice", "Export Quotation PDF" vs "Export PDF").
+- Removed the dead, unrendered `displayMode`/`setDisplayMode` destructure in `PreferencesTab.tsx`
+  rather than adding a second, redundant control — Display Mode's one home stays
+  Settings → Display & Units.
+
+### Verified
+`tsc -b`, `npm run build`, `oxlint` clean (48 warnings, down from 52 at the start of this session —
+three more dead-code removals along the way, zero new warnings). Directly exercised
+`stripMarkupRows()` in Node against a representative totals array: confirmed invoice mode passes
+every row through unchanged, quotation mode drops exactly the 3 markup rows and nothing else,
+final total untouched in both.
+
+---
+
+
 
 ### Added
 - **`CurrencySelect.tsx`** (new, shared) — compact dropdown field showing the selected currency

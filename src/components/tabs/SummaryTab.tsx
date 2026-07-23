@@ -218,6 +218,12 @@ export const SummaryTab: React.FC = () => {
         <KpiCard label="VAT" value={project.vatEnabled?fmt(totals.vat):'Not applied'} sub={project.vatEnabled?`${project.vatPercent}% on final amount`:'enable VAT in Preferences'} color="navy"/>
       </div>
 
+      {/* Summary Display Mode shows only the KPI totals above this point.
+          Detailed (and Quotation/Invoice, which are about what PDF export
+          produces rather than what's shown on screen) show everything —
+          this is the one place displayMode actually changes behavior. */}
+      {displayMode !== 'summary' && (
+      <>
       {/* Waterfall */}
       <WaterfallChartCard
         title="Cost Build-Up (Waterfall)"
@@ -293,6 +299,15 @@ export const SummaryTab: React.FC = () => {
           })}
         </div>
       )}
+      </>
+      )}
+
+      {displayMode === 'summary' && (
+        <div className="bg-navy-50 border border-navy-100 rounded-xl p-3 text-xs text-navy-600 flex items-center gap-2">
+          <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Showing totals only — switch to Detailed in Settings → Display & Units to see the full cost breakdown, charts, and benchmark.
+        </div>
+      )}
 
       {/* Export actions */}
       {(can('exportPDF')||can('exportJSON'))&&(
@@ -309,7 +324,7 @@ export const SummaryTab: React.FC = () => {
                   // keeping this out of the main bundle is most of the
                   // >500kB-chunk fix.
                   const { generateInvoice } = await import('../../utils/invoiceGenerator');
-                  generateInvoice('full', project, company, whatIf, currencyConfig.symbol);
+                  generateInvoice('full', project, company, whatIf, currencyConfig.symbol, displayMode === 'quotation' ? 'quotation' : 'invoice');
                 } catch (err) {
                   console.error('Invoice generation failed:', err);
                   alert('PDF export failed. Please check the console for details.');
@@ -317,7 +332,7 @@ export const SummaryTab: React.FC = () => {
                   setPdfLoading(false);
                 }
               }}>
-              {pdfLoading ? 'Generating…' : 'Export PDF'}
+              {pdfLoading ? 'Generating…' : displayMode === 'quotation' ? 'Export Quotation PDF' : 'Export PDF'}
             </Button>
           )}
           {can('exportPDF')&&(

@@ -15,25 +15,34 @@ export const InvoiceButton: React.FC<InvoiceButtonProps> = ({
   section, label, variant = 'secondary', size = 'sm'
 }) => {
   const { project, company, whatIf, can } = useStore();
-  const { currencyConfig } = useApp();
+  const { currencyConfig, displayMode } = useApp();
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState(false);
 
   if (!can('viewInvoice')) return null;
 
+  // Display Mode drives which document this button actually produces:
+  // "Quotation" hides the Overhead/Profit/Contingency breakdown (client
+  // shouldn't see margin structure) while everything else — line items,
+  // subtotals, final total — stays the same as a full Invoice. Any other
+  // Display Mode (Summary/Detailed/Invoice) still generates a normal
+  // Invoice; Summary/Detailed only affect what's shown on-screen, not PDFs.
+  const docMode: 'invoice' | 'quotation' = displayMode === 'quotation' ? 'quotation' : 'invoice';
+  const docWord = docMode === 'quotation' ? 'Quotation' : 'Invoice';
+
   const sectionLabels: Record<InvoiceSection, string> = {
-    painting:   'Painting Invoice',
-    insulation: 'Insulation Invoice',
-    resources:  'Resources Invoice',
-    additional: 'Additional Works Invoice',
-    full:       'Full Project Invoice',
+    painting:   `Painting ${docWord}`,
+    insulation: `Insulation ${docWord}`,
+    resources:  `Resources ${docWord}`,
+    additional: `Additional Works ${docWord}`,
+    full:       `Full Project ${docWord}`,
   };
 
   const handleGenerate = async () => {
     setLoading(true);
     try {
       const { generateInvoice } = await import('../../utils/invoiceGenerator');
-      generateInvoice(section, project, company, whatIf, currencyConfig.symbol);
+      generateInvoice(section, project, company, whatIf, currencyConfig.symbol, docMode);
     } catch (err) {
       console.error('Invoice generation failed:', err);
       alert('Invoice generation failed. Check console for details.');
