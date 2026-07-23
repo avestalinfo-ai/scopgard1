@@ -1,8 +1,9 @@
 import React from 'react';
 import { useStore } from '../../store';
-import { useApp, CURRENCIES } from '../../context/AppContext';
+import { useApp } from '../../context/AppContext';
 import { SectionCard, Field, FieldRow, NumRaw } from '../FormField';
 import { Toggle } from '../shared/UI';
+import { CurrencySelect } from '../shared/CurrencySelect';
 
 const STATUSES = [
   { value: 'draft',     label: 'Draft' },
@@ -17,7 +18,7 @@ interface Props {
 
 export const ProjectSetupPanel: React.FC<Props> = ({ defaultOpen = false }) => {
   const { project, updateSetup, can } = useStore();
-  const { units, currency, setCurrency } = useApp();
+  const { currency, setCurrency } = useApp();
   const canEdit = can('editCalculations');
   const s = project.setup;
 
@@ -91,12 +92,7 @@ export const ProjectSetupPanel: React.FC<Props> = ({ defaultOpen = false }) => {
           </select>
         </Field>
         <Field label="Currency" hint="All figures are entered directly in this currency — no conversion applied">
-          <select className={inp()} value={currency} disabled={!canEdit}
-            onChange={e => setCurrency(e.target.value as any)}>
-            {Object.values(CURRENCIES).map(c => (
-              <option key={c.code} value={c.code}>{c.symbol} {c.code} — {c.name}</option>
-            ))}
-          </select>
+          <CurrencySelect value={currency} onChange={setCurrency} disabled={!canEdit} />
         </Field>
       </FieldRow>
 

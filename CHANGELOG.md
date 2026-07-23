@@ -1,4 +1,29 @@
-# CHANGELOG — Hub Pattern Applied to All 4 Disciplines
+# CHANGELOG — Searchable Currency Dropdown
+
+### Added
+- **`CurrencySelect.tsx`** (new, shared) — compact dropdown field showing the selected currency
+  (symbol + code + name); clicking opens a panel with a search box (filters by code or name,
+  case-insensitive) and a scrollable list of all 19 supported currencies, auto-focuses the search
+  input on open, closes on selection or click-outside.
+- Replaces two previous currency pickers: the plain `<select>` on the Project Setup panel, and the
+  2-column grid of 19 buttons in Settings → Display & Units (the latter was the specific one shown
+  in the design brief's mockup — a compact field now, not a large always-expanded grid).
+
+### Fixed (found while touching this code, unrelated to the dropdown itself)
+- Removed two now-provably-dead pieces of code while in these files: an unused `Currency` type
+  import in `GlobalSettings.tsx`, and an unused `units` destructure in `ProjectSetupPanel.tsx`
+  (pre-existing, not introduced by this change — confirmed via diff against the last pushed
+  commit before removing it).
+
+### Verified
+`tsc -b`, `npm run build`, `oxlint` all clean — warning count actually dropped (52 → 51) from
+removing the two dead-code items above, no new warnings introduced. Directly exercised the
+search-filter logic in Node (partial code match, partial name match, case-insensitivity, and the
+empty-result case) rather than assuming it from reading the code.
+
+---
+
+
 
 Replicates the Painting hub pattern (confirmed good) to Insulation, Scaffolding, and Additional
 Scopes — each adapted to its own actual internal structure rather than forced into an identical

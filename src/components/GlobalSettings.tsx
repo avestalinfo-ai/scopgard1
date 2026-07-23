@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { useApp, CURRENCIES } from '../context/AppContext';
+import { useApp } from '../context/AppContext';
 import { CompanyProfilePanel } from './CompanyProfile';
-import type { Currency, DisplayMode } from '../context/AppContext';
+import { CurrencySelect } from './shared/CurrencySelect';
+import type { DisplayMode } from '../context/AppContext';
 
 const DISPLAY_MODES: { id: DisplayMode; label: string; icon: string; desc: string }[] = [
   { id: 'summary',   label: 'Summary',   icon: '📋', desc: 'Key totals only' },
@@ -64,22 +65,7 @@ export const GlobalSettings: React.FC = () => {
               {/* Currency */}
               <div>
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Currency</p>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {Object.values(CURRENCIES).map(c => (
-                    <button
-                      key={c.code}
-                      onClick={() => setCurrency(c.code as Currency)}
-                      className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border-2 text-left transition-all
-                        ${currency === c.code ? 'border-navy-600 bg-navy-50' : 'border-gray-100 hover:border-gray-200 bg-gray-50'}`}
-                    >
-                      <span className={`text-lg font-bold ${currency === c.code ? 'text-navy-700' : 'text-gray-400'}`}>{c.symbol}</span>
-                      <div>
-                        <p className={`text-xs font-semibold leading-none ${currency === c.code ? 'text-navy-700' : 'text-gray-600'}`}>{c.code}</p>
-                        <p className="text-xs text-gray-400 leading-none mt-0.5">{c.name.split(' ')[0]}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
+                <CurrencySelect value={currency} onChange={setCurrency} />
               </div>
 
               {/* Unit System */}
