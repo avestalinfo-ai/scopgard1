@@ -155,7 +155,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onMobileOpenChange
       {/* Desktop persistent rail */}
       <aside
         className={`hidden sm:flex flex-col flex-shrink-0 bg-navy-900 border-r border-navy-800 transition-all duration-200
-          ${collapsed ? 'w-14' : 'w-60'}`}
+          ${collapsed ? 'w-14' : 'w-48'}`}
       >
         <SidebarBody activeTab={activeTab} setTab={setTab} collapsed={collapsed} />
         <button

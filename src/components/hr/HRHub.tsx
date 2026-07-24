@@ -37,7 +37,7 @@ export const HRHub: React.FC = () => {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 pt-3">
+      <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 pt-3 w-full lg:w-2/3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-gray-800">Human Resources</h2>
           <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cloud ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'bg-gray-100 text-gray-500 border border-gray-200'}`}>
