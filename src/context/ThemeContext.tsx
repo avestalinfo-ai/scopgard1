@@ -203,7 +203,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   });
 
   const theme = THEMES[themeId];
-  const isDark = themeId === 'dark-pro';
+  // Both 'dark-pro' and 'amber-steel' use a genuinely dark card background —
+  // Tailwind's .dark class (and this file's .dark text-color overrides in
+  // index.css) need to apply to both, or text set with plain text-gray-*
+  // utilities ends up unreadable against the dark card (verified: default
+  // gray-700 on amber-steel's #27272a card measures ~1.45:1 contrast, far
+  // below WCAG AA's 4.5:1 minimum).
+  const isDark = themeId === 'dark-pro' || themeId === 'amber-steel';
 
   useEffect(() => {
     // Apply CSS variables to :root

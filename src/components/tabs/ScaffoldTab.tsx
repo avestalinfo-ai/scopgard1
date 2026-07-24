@@ -41,7 +41,7 @@ const BASE_CATALOG = buildDefaultScaffoldCatalog();
 
 export const ScaffoldTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'procurement' | 'boq' | 'final' }> = ({ visibleSection = 'all' }) => {
   const { project, can, whatIf, addScaffoldScenario, updateScaffoldScenario, deleteScaffoldScenario, duplicateScaffoldScenario } = useStore();
-  const { fmt } = useApp();
+  const { fmt, currencyConfig } = useApp();
   const canEdit = can('editCalculations');
   const scenarios = project.scaffoldScenarios ?? [];
   const [activeId, setActiveId] = useState<string | null>(scenarios[0]?.id ?? null);
@@ -227,7 +227,7 @@ export const ScaffoldTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'procure
                   return (
                     <div key={c.key} className="grid grid-cols-3 gap-1.5 items-center text-xs">
                       <span className="text-gray-600 truncate col-span-3 sm:col-span-1" title={c.label}>{c.label}</span>
-                      <NumInput value={ov?.unitCost ?? c.unitCost} onChange={v => setCatalogOverride(c.key, 'unitCost', v)} prefix="₦" disabled={!canEdit} />
+                      <CurrencyInput value={ov?.unitCost ?? c.unitCost} onChange={v => setCatalogOverride(c.key, 'unitCost', v)} disabled={!canEdit} />
                       <NumInput value={ov?.unitWeightKg ?? c.unitWeightKg} onChange={v => setCatalogOverride(c.key, 'unitWeightKg', v)} suffix="kg" decimals={2} disabled={!canEdit} />
                     </div>
                   );
@@ -288,7 +288,7 @@ export const ScaffoldTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'procure
           <>
             {result && canEdit && (
               <div className="flex gap-1.5 justify-end">
-                <Button onClick={() => exportScaffoldPDF(result, project.setup.name, '₦')} className="!text-xs !py-1">PDF</Button>
+                <Button onClick={() => exportScaffoldPDF(result, project.setup.name, currencyConfig.symbol)} className="!text-xs !py-1">PDF</Button>
                 <Button onClick={() => exportScaffoldCSV(result)} className="!text-xs !py-1">CSV</Button>
                 <Button onClick={() => exportScaffoldJSON(result, project.setup.name)} className="!text-xs !py-1">JSON</Button>
               </div>
@@ -302,7 +302,7 @@ export const ScaffoldTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'procure
                 <HorizontalBarCard data={comparison.map(c => ({ name: c.name, value: c.grandTotal }))} title="Grand Total by Scenario" formatter={(v: number) => fmt(v)} />
                 <div className="overflow-x-auto mt-2">
                   <table className="w-full text-xs">
-                    <thead><tr className="text-gray-400 text-left"><th className="pb-1">Scenario</th><th className="pb-1 text-right">Weight</th><th className="pb-1 text-right">Man-Hrs</th><th className="pb-1 text-right">Total</th><th className="pb-1 text-right">₦/m²</th></tr></thead>
+                    <thead><tr className="text-gray-400 text-left"><th className="pb-1">Scenario</th><th className="pb-1 text-right">Weight</th><th className="pb-1 text-right">Man-Hrs</th><th className="pb-1 text-right">Total</th><th className="pb-1 text-right">{currencyConfig.symbol}/m²</th></tr></thead>
                     <tbody>
                       {comparison.map(c => (
                         <tr key={c.id} className="border-t border-gray-50">
@@ -484,7 +484,7 @@ export const ScaffoldTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'procure
                     return (
                       <div key={c.key} className="grid grid-cols-3 gap-1.5 items-center text-xs">
                         <span className="text-gray-600 truncate col-span-3 sm:col-span-1" title={c.label}>{c.label}</span>
-                        <NumInput value={ov?.unitCost ?? c.unitCost} onChange={v => setCatalogOverride(c.key, 'unitCost', v)} prefix="₦" disabled={!canEdit} />
+                        <CurrencyInput value={ov?.unitCost ?? c.unitCost} onChange={v => setCatalogOverride(c.key, 'unitCost', v)} disabled={!canEdit} />
                         <NumInput value={ov?.unitWeightKg ?? c.unitWeightKg} onChange={v => setCatalogOverride(c.key, 'unitWeightKg', v)} suffix="kg" decimals={2} disabled={!canEdit} />
                       </div>
                     );
@@ -498,7 +498,7 @@ export const ScaffoldTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'procure
       right={<>
         <PanelLabel label="Scaffolding — Results" right={result && canEdit ? (
           <div className="flex gap-1.5">
-            <Button onClick={() => exportScaffoldPDF(result, project.setup.name, '₦')} className="!text-xs !py-1">PDF</Button>
+            <Button onClick={() => exportScaffoldPDF(result, project.setup.name, currencyConfig.symbol)} className="!text-xs !py-1">PDF</Button>
             <Button onClick={() => exportScaffoldCSV(result)} className="!text-xs !py-1">CSV</Button>
             <Button onClick={() => exportScaffoldJSON(result, project.setup.name)} className="!text-xs !py-1">JSON</Button>
           </div>
@@ -559,7 +559,7 @@ export const ScaffoldTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'procure
                   <HorizontalBarCard data={comparison.map(c => ({ name: c.name, value: c.grandTotal }))} title="Grand Total by Scenario" formatter={(v: number) => fmt(v)} />
                   <div className="overflow-x-auto mt-2">
                     <table className="w-full text-xs">
-                      <thead><tr className="text-gray-400 text-left"><th className="pb-1">Scenario</th><th className="pb-1 text-right">Weight</th><th className="pb-1 text-right">Man-Hrs</th><th className="pb-1 text-right">Total</th><th className="pb-1 text-right">₦/m²</th></tr></thead>
+                      <thead><tr className="text-gray-400 text-left"><th className="pb-1">Scenario</th><th className="pb-1 text-right">Weight</th><th className="pb-1 text-right">Man-Hrs</th><th className="pb-1 text-right">Total</th><th className="pb-1 text-right">{currencyConfig.symbol}/m²</th></tr></thead>
                       <tbody>
                         {comparison.map(c => (
                           <tr key={c.id} className="border-t border-gray-50">

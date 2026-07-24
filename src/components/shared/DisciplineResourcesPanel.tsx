@@ -369,17 +369,12 @@ export const DisciplineResourcesPanel: React.FC<Props> = ({ discipline, scopeOpt
                 {/* Central Estimated Daily Output — derived from the scope(s)
                     this team is linked to; the single source of truth for every
                     Per m² / Lump Sum figure below (personnel, equipment, resources).
-                    Sticky so the team's identity (name + rate) stays visible as a
-                    permanent section tag while scrolling through the Personnel /
-                    Equipment / Resources tables underneath it. */}
-                <div className="sticky top-0 z-10 shadow-sm">
-                  <div className="px-3 py-1.5 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
-                    <p className="text-xs font-semibold text-gray-800 truncate">{team.name}</p>
-                    {cost && <span className="font-mono font-semibold text-navy-600 text-xs flex-shrink-0 ml-2">{fmt(cost.total)}</span>}
-                  </div>
-                  <div className={`px-3 py-1.5 text-xs font-semibold text-center ${teamRate>0?'bg-amber-100 text-amber-800':'bg-gray-100 text-gray-400'}`}>
-                    Estimated Daily Output: {teamRate>0?`${teamRate.toLocaleString()} m²/day`:'not set — using total project scope area as a fallback'}
-                  </div>
+                    Sticky so it stays visible as a permanent reference while
+                    scrolling through the Personnel / Equipment / Resources
+                    tables underneath it. (Team name + total cost are already
+                    shown in the team header above, so they aren't repeated here.) */}
+                <div className={`sticky top-0 z-10 shadow-sm px-3 py-1.5 text-xs font-semibold text-center ${teamRate>0?'bg-amber-100 text-amber-800':'bg-gray-100 text-gray-400'}`}>
+                  Estimated Daily Output: {teamRate>0?`${teamRate.toLocaleString()} m²/day`:'not set — using total project scope area as a fallback'}
                 </div>
 
                 <div className="p-2.5 space-y-3">

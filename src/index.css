@@ -67,7 +67,7 @@
 .dark .text-gray-700 { color: var(--color-text) !important; }
 .dark .text-gray-600 { color: var(--color-text-muted) !important; }
 .dark .text-gray-500 { color: var(--color-text-muted) !important; }
-.dark .text-gray-400 { color: #475569 !important; }
+.dark .text-gray-400 { color: var(--color-text-muted) !important; }
 .dark input, .dark select, .dark textarea {
   background: var(--color-bg-card) !important;
   border-color: var(--color-border) !important;
