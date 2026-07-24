@@ -188,7 +188,7 @@ export const InsulationTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'syste
     e.target.value = '';
   };
 
-  const inp='w-full border border-gray-200 rounded-lg text-xs px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-500 bg-white hover:border-gray-300 transition-all';
+  const inp='w-full border border-gray-200 dark:border-navy-700 rounded-lg text-xs px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-500 dark:focus:ring-teal-500 bg-white dark:bg-[var(--color-bg-input,#0d2359)] dark:text-navy-50 hover:border-gray-300 dark:hover:border-navy-600 transition-all';
 
   // Focused single-section views for the Insulation guided hub (see
   // InsulationHub.tsx) — same underlying state/calculations as the full

@@ -14,13 +14,13 @@ interface FieldProps {
 
 export const Field: React.FC<FieldProps> = ({ label, hint, error, required, children, className = '', horizontal }) => (
   <div className={`${horizontal ? 'flex items-center gap-3' : 'flex flex-col gap-1'} ${className}`}>
-    <label className={`text-xs font-medium text-gray-500 uppercase tracking-wide whitespace-nowrap ${horizontal ? 'w-28 flex-shrink-0' : ''}`}>
+    <label className={`text-xs font-medium text-gray-500 dark:text-navy-300 uppercase tracking-wide whitespace-nowrap ${horizontal ? 'w-28 flex-shrink-0' : ''}`}>
       {label}{required && <span className="text-red-400 ml-0.5">*</span>}
     </label>
     <div className="flex-1">
       {children}
       {error && <p className="text-xs text-red-500 mt-0.5">{error}</p>}
-      {hint && !error && <p className="text-xs text-gray-400 mt-0.5">{hint}</p>}
+      {hint && !error && <p className="text-xs text-gray-400 dark:text-navy-400 mt-0.5">{hint}</p>}
     </div>
   </div>
 );
@@ -36,19 +36,19 @@ interface TextInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement
 
 export const TextInput: React.FC<TextInputProps> = ({ value, onChange, prefix, suffix, error, className = '', ...props }) => (
   <div className="relative flex items-center">
-    {prefix && <span className="absolute left-2.5 text-gray-400 text-xs pointer-events-none select-none">{prefix}</span>}
+    {prefix && <span className="absolute left-2.5 text-gray-400 dark:text-navy-400 text-xs pointer-events-none select-none">{prefix}</span>}
     <input
       value={value}
       onChange={e => onChange(e.target.value)}
-      className={`w-full border rounded-lg text-sm text-gray-800 bg-white placeholder-gray-300
-        focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent transition-all
+      className={`w-full border rounded-lg text-sm text-gray-800 dark:text-navy-50 bg-white dark:bg-[var(--color-bg-input,#0d2359)] placeholder-gray-300 dark:placeholder-navy-500
+        focus:outline-none focus:ring-2 focus:ring-navy-500 dark:focus:ring-teal-500 focus:border-transparent transition-all
         ${prefix ? 'pl-7' : 'pl-2.5'} ${suffix ? 'pr-8' : 'pr-2.5'} py-1.5
-        ${error ? 'border-red-300 bg-red-50' : 'border-gray-200 hover:border-gray-300'}
-        ${props.readOnly ? 'bg-gray-50 text-gray-500 cursor-default' : ''}
+        ${error ? 'border-red-300 bg-red-50 dark:bg-red-950' : 'border-gray-200 dark:border-navy-700 hover:border-gray-300 dark:hover:border-navy-600'}
+        ${props.readOnly ? 'bg-gray-50 dark:bg-navy-900 text-gray-500 dark:text-navy-400 cursor-default' : ''}
         ${className}`}
       {...props}
     />
-    {suffix && <span className="absolute right-2.5 text-gray-400 text-xs pointer-events-none select-none">{suffix}</span>}
+    {suffix && <span className="absolute right-2.5 text-gray-400 dark:text-navy-400 text-xs pointer-events-none select-none">{suffix}</span>}
   </div>
 );
 
@@ -100,7 +100,7 @@ export const NumInput: React.FC<NumInputProps> = ({ value, onChange, prefix, suf
   const b = useBlankableNumber(value, onChange, false, min === undefined ? 0 : Number(min));
   return (
     <div className="relative flex items-center">
-      {prefix && <span className="absolute left-2.5 text-gray-400 text-xs pointer-events-none select-none font-mono">{prefix}</span>}
+      {prefix && <span className="absolute left-2.5 text-gray-400 dark:text-navy-400 text-xs pointer-events-none select-none font-mono">{prefix}</span>}
       <input
         type="number"
         value={b.raw}
@@ -109,14 +109,14 @@ export const NumInput: React.FC<NumInputProps> = ({ value, onChange, prefix, suf
         onBlur={b.onBlur}
         onChange={b.onChange}
         min={min}
-        className={`w-full border rounded-lg text-sm text-gray-800 bg-white font-mono
-          focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent transition-all
+        className={`w-full border rounded-lg text-sm text-gray-800 dark:text-navy-50 bg-white dark:bg-[var(--color-bg-input,#0d2359)] font-mono
+          focus:outline-none focus:ring-2 focus:ring-navy-500 dark:focus:ring-teal-500 focus:border-transparent transition-all
           ${prefix ? 'pl-7' : 'pl-2.5'} ${suffix ? 'pr-8' : 'pr-2.5'} py-1.5
-          ${error ? 'border-red-300 bg-red-50' : 'border-gray-200 hover:border-gray-300'}
+          ${error ? 'border-red-300 bg-red-50 dark:bg-red-950' : 'border-gray-200 dark:border-navy-700 hover:border-gray-300 dark:hover:border-navy-600'}
           ${className}`}
         {...props}
       />
-      {suffix && <span className="absolute right-2.5 text-gray-400 text-xs pointer-events-none select-none">{suffix}</span>}
+      {suffix && <span className="absolute right-2.5 text-gray-400 dark:text-navy-400 text-xs pointer-events-none select-none">{suffix}</span>}
     </div>
   );
 };
@@ -156,9 +156,9 @@ export const SelectInput: React.FC<SelectInputProps> = ({ value, onChange, optio
   <select
     value={value}
     onChange={e => onChange(e.target.value)}
-    className={`w-full border rounded-lg text-sm text-gray-800 bg-white pl-2.5 pr-7 py-1.5
-      focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent transition-all appearance-none
-      ${error ? 'border-red-300 bg-red-50' : 'border-gray-200 hover:border-gray-300'}
+    className={`w-full border rounded-lg text-sm text-gray-800 dark:text-navy-50 bg-white dark:bg-[var(--color-bg-input,#0d2359)] pl-2.5 pr-7 py-1.5
+      focus:outline-none focus:ring-2 focus:ring-navy-500 dark:focus:ring-teal-500 focus:border-transparent transition-all appearance-none
+      ${error ? 'border-red-300 bg-red-50 dark:bg-red-950' : 'border-gray-200 dark:border-navy-700 hover:border-gray-300 dark:hover:border-navy-600'}
       ${className}`}
     {...props}
   >

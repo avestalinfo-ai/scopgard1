@@ -117,7 +117,7 @@ export const PaintingSystemBuilder: React.FC<Props> = ({ open, onClose, systemId
   const totalCostPerM2 = layers.reduce((sum, l) => sum + calcLayerCostPerM2(l, project.wastagePercent).totalCostPerM2, 0);
   const totalDFT = layers.reduce((sum, l) => sum + l.dftMicrons, 0);
 
-  const inp = 'w-full border border-gray-200 rounded-lg text-xs px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-500 bg-white hover:border-gray-300 transition-all';
+  const inp = 'w-full border border-gray-200 dark:border-navy-700 rounded-lg text-xs px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-500 dark:focus:ring-teal-500 bg-white dark:bg-[var(--color-bg-input,#0d2359)] dark:text-navy-50 hover:border-gray-300 dark:hover:border-navy-600 transition-all';
 
   const LAYER_COLORS: Record<LayerType, string> = {
     primer: 'amber', midcoat: 'blue', topcoat: 'teal', custom: 'purple',

@@ -1,4 +1,55 @@
-# CHANGELOG — Display Mode: Made It Actually Do Something
+# CHANGELOG — Dark Navy Theme: Infrastructure + Core Components (Phase 1 of N)
+
+Scoped as a multi-phase effort after finding the existing theme system only partially wired —
+see "What I found" below. This phase covers infrastructure + the shared components used on every
+page; a full page-by-page sweep of every remaining hardcoded light-theme color continues in
+subsequent phases, tracked explicitly, not silently left incomplete.
+
+### What I found before writing any code
+A real theme system already existed (7 themes, CSS custom properties, a `.dark` class toggle) —
+but Tailwind's `darkMode` wasn't configured at all (defaulted to inert `media` mode, not
+`class`), zero components used `dark:` variants, and most components hardcoded light-only
+Tailwind classes (`bg-white`, `text-gray-700`, `border-gray-100`) directly rather than reading
+the theme's CSS variables. Selecting the existing "Dark Pro" theme today would have produced a
+half-dark, largely illegible result — dark card containers with light-theme text/borders/inputs
+still baked in on top.
+
+### Added / Changed
+- `tailwind.config.js`: `darkMode: 'class'` — makes `dark:` variants actually respond to the
+  `.dark` class `ThemeContext` already toggles.
+- `ThemeContext.tsx`: "Dark Pro" theme's palette replaced with the exact recipe from the design
+  brief — navy-900 (`#071c4d`) page background, navy-800 (`#122f66`) cards, teal-500 (`#00a78c`)
+  accent — instead of its previous unrelated slate-blue palette. Set as the **default** theme for
+  new sessions (existing users' explicit theme choice in `localStorage` is respected either way).
+- Retrofitted every shared/reused primitive with `dark:` variants: `Button` (all 5 variants —
+  `primary` uses teal in dark mode rather than navy, since a navy button on a navy-900/800
+  background would have too little contrast), `Input`, `Select`, `Textarea`, `Badge` (9 colors —
+  switched from light `-50` backgrounds to translucent `/15` backgrounds with lighter text, since
+  the light versions would wash out against a dark card), `Modal`, `SectionHeader`, `Toggle`,
+  `CostDisplay`, `EmptyState`, `Divider`, `Tooltip` (all in `shared/UI.tsx`); `Field`, `TextInput`,
+  `NumInput`, `SelectInput` (`FormField.tsx`). `SectionCard` and `Card` needed no changes — they
+  already read the theme's CSS variables for background/border/shadow.
+- The widely copy-pasted local `const inp = '...'` input-style string (identical across
+  `PaintingTab.tsx`, `InsulationTab.tsx`, `ProgressTab.tsx`, `PaintingSystemBuilder.tsx`) updated
+  with matching `dark:` variants in all 4 files in one pass, since it was byte-identical in each.
+
+### Explicitly not done yet (this phase's honest boundary)
+Every other page's own hardcoded colors — Setup, Summary, the 4 discipline hubs' page-specific
+markup (tables, custom-styled divs outside the shared components above), HR's 8 sub-pages,
+Library, Team, Organizations, Preferences, Dashboard, Progress/EVM, Activity Log — still need
+their own `dark:` variant sweep. The shared components above cover a meaningful fraction of what
+renders on each page (every button, badge, modal, and standard form field), but not page-specific
+custom JSX. Continuing phase by phase, each pushed separately as agreed.
+
+### Verified
+`tsc -b`, `npm run build`, `oxlint` clean (48 warnings, same as before this phase — zero new).
+Rendered a static preview harness reproducing the exact CSS variables and Tailwind classes now in
+use (card header/body, form fields, buttons, badges) to check the color pairings hold up, rather
+than trusting class names alone.
+
+---
+
+
 
 ### Audit findings (before any code changed)
 Traced every file touching `displayMode` and found it was a complete no-op: the Settings picker

@@ -39,26 +39,26 @@ export const THEMES: Record<ThemeId, Theme> = {
   'dark-pro': {
     id: 'dark-pro',
     name: 'Dark Pro',
-    description: 'Low-light professional dark mode',
-    preview: { bg: '#0f172a', accent: '#38bdf8', sidebar: '#020617', text: '#e2e8f0' },
+    description: 'Navy & teal dark mode — matches the app\'s own brand colors',
+    preview: { bg: '#071c4d', accent: '#00a78c', sidebar: '#071c4d', text: '#e8eef7' },
     cssVars: {
-      '--color-primary': '#020617',
-      '--color-primary-mid': '#0f172a',
-      '--color-primary-light': '#1e3a5f',
-      '--color-accent': '#38bdf8',
-      '--color-accent-light': '#7dd3fc',
-      '--color-bg': '#0f172a',
-      '--color-bg-card': '#1e293b',
-      '--color-bg-input': '#1e293b',
-      '--color-border': '#334155',
-      '--color-text': '#e2e8f0',
-      '--color-text-muted': '#94a3b8',
-      '--color-header-bg': '#020617',
-      '--color-header-text': '#e2e8f0',
-      '--color-tab-active': '#0f172a',
-      '--color-tab-bar': '#1e293b',
-      '--color-split-right': '#0f172a',
-      '--color-card-shadow': '0 2px 12px -2px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.03)',
+      '--color-primary': '#071c4d',
+      '--color-primary-mid': '#122f66',
+      '--color-primary-light': '#1e4280',
+      '--color-accent': '#00a78c',
+      '--color-accent-light': '#26b59e',
+      '--color-bg': '#071c4d',
+      '--color-bg-card': '#122f66',
+      '--color-bg-input': '#0d2359',
+      '--color-border': '#1e4280',
+      '--color-text': '#e8eef7',
+      '--color-text-muted': '#9fb8db',
+      '--color-header-bg': '#071c4d',
+      '--color-header-text': '#ffffff',
+      '--color-tab-active': '#122f66',
+      '--color-tab-bar': '#122f66',
+      '--color-split-right': '#0a2153',
+      '--color-card-shadow': '0 8px 24px -4px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.03)',
     },
   },
   'light-clean': {
@@ -199,7 +199,7 @@ const ThemeContext = createContext<ThemeContextType | null>(null);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [themeId, setThemeId] = useState<ThemeId>(() => {
-    return (localStorage.getItem('scopgard-theme') as ThemeId) ?? 'navy-teal';
+    return (localStorage.getItem('scopgard-theme') as ThemeId) ?? 'dark-pro';
   });
 
   const theme = THEMES[themeId];
