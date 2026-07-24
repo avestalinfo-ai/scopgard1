@@ -62,8 +62,8 @@ const StepChrome: React.FC<Props> = ({ tabId, children }) => {
           </button>
         </div>
       ) : (
-      <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 pt-3 pb-2.5">
-        <div className="flex items-center justify-between mb-1.5">
+      <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 pt-2 pb-1.5">
+        <div className="flex items-center justify-between mb-1">
           {prevStep ? (
             <button
               onClick={() => goToStep(prevStep)}
@@ -90,7 +90,7 @@ const StepChrome: React.FC<Props> = ({ tabId, children }) => {
               </span>
             )}
           </div>
-          <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden mt-2.5">
+          <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden mt-2">
             <div className="h-full bg-teal-500 rounded-full transition-all duration-300" style={{ width: `${percent}%` }} />
           </div>
         </div>
@@ -100,7 +100,7 @@ const StepChrome: React.FC<Props> = ({ tabId, children }) => {
             progress bar; it's purely "which page within this step am I
             looking at". */}
         {hasSubPages && (
-          <div className="flex gap-1 mt-2.5 -mb-px">
+          <div className="flex gap-1 mt-2 -mb-px">
             {step.pages.map(p => (
               <button
                 key={p.id}
@@ -153,25 +153,22 @@ const StepChrome: React.FC<Props> = ({ tabId, children }) => {
   );
 };
 
+// Tabs whose own content already renders a heading (e.g. HRHub's "Human
+// Resources", PreferencesTab's "User Preferences") skip the outer title bar
+// entirely, rather than showing it twice.
+const TABS_WITH_OWN_HEADER: TabId[] = ['hr', 'preferences'];
+
 const WorkspaceChrome: React.FC<Props> = ({ tabId, children }) => {
-  const { setTab, openGettingStarted } = useStore();
-  const progress = useTabProgress();
   const item = WORKSPACE_ITEMS.find(w => w.id === tabId);
-  // Jump back into wherever the guided flow left off: first incomplete step,
-  // or step 1 if everything's already done.
-  const resumeStep = WORKFLOW_STEPS.find(s => !progressTabsFor(s).some(id => progress[id] === 'done' || progress[id] === 'always')) ?? WORKFLOW_STEPS[0];
+  const hasOwnHeader = TABS_WITH_OWN_HEADER.includes(tabId);
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 pt-3 pb-2.5">
-        <button
-          onClick={() => resumeStep.kind === 'wizard' ? openGettingStarted(0) : setTab(resumeStep.pages[0].id)}
-          className="inline-flex items-center gap-1 text-xs font-medium text-navy-500 hover:text-navy-700 mb-1.5"
-        >
-          <ChevronLeft className="w-3.5 h-3.5" /> Back to workflow ({resumeStep.label})
-        </button>
-        <h1 className="text-sm font-bold text-gray-800">{item?.label ?? tabId}</h1>
-      </div>
+      {!hasOwnHeader && (
+        <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 pt-3 pb-2.5">
+          <h1 className="text-sm font-bold text-gray-800">{item?.label ?? tabId}</h1>
+        </div>
+      )}
       <div className="flex-1 overflow-hidden min-h-0">{children}</div>
     </div>
   );

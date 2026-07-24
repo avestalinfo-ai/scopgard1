@@ -9,7 +9,7 @@ import { TermsGateModal } from './components/legal/TermsGateModal';
 import { WelcomeModal } from './components/modals/WelcomeModal';
 import { ProjectSaveConflictModal } from './components/modals/ProjectSaveConflictModal';
 import { Header } from './components/layout/Header';
-import { SessionRecoveryBanner, StorageStatusBanner, ProjectAreaBar } from './components/layout/Navigation';
+import { SessionRecoveryBanner, StorageStatusBanner } from './components/layout/Navigation';
 import { PWAUpdateBanner } from './components/layout/PWAUpdateBanner';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { Sidebar } from './components/layout/Sidebar';
@@ -173,7 +173,6 @@ function AppInner() {
         {/* Fixed top stack — never scrolls */}
         <div className="flex-shrink-0">
           <Header onOpenSearch={() => setSearchOpen(true)} onOpenMenu={() => setMobileSidebarOpen(true)} />
-          <ProjectAreaBar />
           {inviteBanner && (
             <div className={`px-4 py-1.5 text-xs font-medium flex items-center justify-between
               ${inviteBanner.status === 'pending' ? 'bg-blue-50 text-blue-700' : inviteBanner.status === 'ok' ? 'bg-teal-50 text-teal-700' : 'bg-red-50 text-red-700'}`}>
