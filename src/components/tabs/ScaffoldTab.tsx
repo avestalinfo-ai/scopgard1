@@ -36,6 +36,11 @@ const LEVEL_STYLE: Record<string, string> = {
   warning: 'bg-amber-50 text-amber-700 border-amber-200',
   critical: 'bg-red-50 text-red-700 border-red-200',
 };
+// Short display form of a catalog item's quantity unit, so the Material
+// Catalog can show "kg/m" for tube-and-coupler stock (sold and weighed per
+// metre run) vs "kg/ea" for discrete components — rather than an
+// unqualified "kg" that reads as if every row were priced by weight alone.
+const UNIT_SHORT: Record<ScaffoldCatalogItem['unit'], string> = { each: 'ea', m: 'm', m2: 'm²', set: 'set' };
 
 const BASE_CATALOG = buildDefaultScaffoldCatalog();
 
@@ -221,14 +226,20 @@ export const ScaffoldTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'procure
             </SectionCard>
 
             <SectionCard title="Material Catalog" subtitle="Editable per-scenario — overrides the default price book" accent="blue">
+              <div className="grid grid-cols-3 gap-1.5 text-[11px] font-medium text-gray-400 px-0.5 mb-0.5">
+                <span className="col-span-3 sm:col-span-1">Material</span>
+                <span>Unit Cost</span>
+                <span>Unit Weight</span>
+              </div>
               <div className="space-y-1.5">
                 {catalog.map(c => {
                   const ov = active.catalogOverrides[c.key];
+                  const u = UNIT_SHORT[c.unit];
                   return (
                     <div key={c.key} className="grid grid-cols-3 gap-1.5 items-center text-xs">
-                      <span className="text-gray-600 truncate col-span-3 sm:col-span-1" title={c.label}>{c.label}</span>
-                      <CurrencyInput value={ov?.unitCost ?? c.unitCost} onChange={v => setCatalogOverride(c.key, 'unitCost', v)} disabled={!canEdit} />
-                      <NumInput value={ov?.unitWeightKg ?? c.unitWeightKg} onChange={v => setCatalogOverride(c.key, 'unitWeightKg', v)} suffix="kg" decimals={2} disabled={!canEdit} />
+                      <span className="text-gray-600 truncate col-span-3 sm:col-span-1" title={`${c.label} — priced per ${u}`}>{c.label}</span>
+                      <CurrencyInput value={ov?.unitCost ?? c.unitCost} onChange={v => setCatalogOverride(c.key, 'unitCost', v)} suffix={`/${u}`} disabled={!canEdit} />
+                      <NumInput value={ov?.unitWeightKg ?? c.unitWeightKg} onChange={v => setCatalogOverride(c.key, 'unitWeightKg', v)} suffix={`kg/${u}`} decimals={2} disabled={!canEdit} />
                     </div>
                   );
                 })}
@@ -478,14 +489,20 @@ export const ScaffoldTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'procure
               </SectionCard>
 
               <SectionCard title="Material Catalog" subtitle="Editable per-scenario — overrides the default price book" accent="blue" collapsible defaultOpen={false}>
+                <div className="grid grid-cols-3 gap-1.5 text-[11px] font-medium text-gray-400 px-0.5 mb-0.5">
+                  <span className="col-span-3 sm:col-span-1">Material</span>
+                  <span>Unit Cost</span>
+                  <span>Unit Weight</span>
+                </div>
                 <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
                   {catalog.map(c => {
                     const ov = active.catalogOverrides[c.key];
+                    const u = UNIT_SHORT[c.unit];
                     return (
                       <div key={c.key} className="grid grid-cols-3 gap-1.5 items-center text-xs">
-                        <span className="text-gray-600 truncate col-span-3 sm:col-span-1" title={c.label}>{c.label}</span>
-                        <CurrencyInput value={ov?.unitCost ?? c.unitCost} onChange={v => setCatalogOverride(c.key, 'unitCost', v)} disabled={!canEdit} />
-                        <NumInput value={ov?.unitWeightKg ?? c.unitWeightKg} onChange={v => setCatalogOverride(c.key, 'unitWeightKg', v)} suffix="kg" decimals={2} disabled={!canEdit} />
+                        <span className="text-gray-600 truncate col-span-3 sm:col-span-1" title={`${c.label} — priced per ${u}`}>{c.label}</span>
+                        <CurrencyInput value={ov?.unitCost ?? c.unitCost} onChange={v => setCatalogOverride(c.key, 'unitCost', v)} suffix={`/${u}`} disabled={!canEdit} />
+                        <NumInput value={ov?.unitWeightKg ?? c.unitWeightKg} onChange={v => setCatalogOverride(c.key, 'unitWeightKg', v)} suffix={`kg/${u}`} decimals={2} disabled={!canEdit} />
                       </div>
                     );
                   })}
