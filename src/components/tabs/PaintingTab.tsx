@@ -119,36 +119,36 @@ export const PaintingTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'scope' 
           action={canEdit&&<Button variant="primary" size="xs" onClick={openAddPi} icon={<svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/></svg>}>Add</Button>}>
           {project.paintingItems.length===0?<EmptyState title="No painting items" action={canEdit?<Button size="sm" onClick={openAddPi}>Add First Item</Button>:undefined}/>:
           <div className="overflow-x-auto"><table className="w-full min-w-[500px]">
-            <thead><tr className="border-b border-gray-100">
-              <th className="text-left py-1.5 text-xs font-semibold text-gray-400">Description</th>
-              <th className="text-right py-1.5 text-xs font-semibold text-gray-400">Area({units.area})</th>
-              <th className="text-left py-1.5 text-xs font-semibold text-gray-400 hidden md:table-cell">System</th>
-              <th className="text-right py-1.5 text-xs font-semibold text-gray-400">Material</th>
-              <th className="text-right py-1.5 text-xs font-semibold text-gray-400">Total</th>
+            <thead><tr className="border-b border-gray-100 dark:border-navy-700">
+              <th className="text-left py-1.5 text-xs font-semibold text-gray-400 dark:text-navy-400">Description</th>
+              <th className="text-right py-1.5 text-xs font-semibold text-gray-400 dark:text-navy-400">Area({units.area})</th>
+              <th className="text-left py-1.5 text-xs font-semibold text-gray-400 dark:text-navy-400 hidden md:table-cell">System</th>
+              <th className="text-right py-1.5 text-xs font-semibold text-gray-400 dark:text-navy-400">Material</th>
+              <th className="text-right py-1.5 text-xs font-semibold text-gray-400 dark:text-navy-400">Total</th>
               {canEdit&&<th className="w-8" />}
             </tr></thead>
             <tbody>{project.paintingItems.map(item=>{
               const c=paintCosts.find(x=>x.itemId===item.id);
               const sys=project.paintingSystems.find(s=>s.id===item.paintingSystemId);
               const included=includedScopeIds.has(item.scopeId);
-              return <tr key={item.id} className={`border-t border-gray-50 hover:bg-gray-50 ${!included?'opacity-40':''}`}>
-                <td className="py-1.5 text-xs text-gray-700">{item.description}</td>
+              return <tr key={item.id} className={`border-t border-gray-50 dark:border-navy-700/50 hover:bg-gray-50 dark:hover:bg-navy-700/40 ${!included?'opacity-40':''}`}>
+                <td className="py-1.5 text-xs text-gray-700 dark:text-navy-100">{item.description}</td>
                 <td className="py-1.5 text-xs text-right font-mono">{fmtArea(item.surfaceArea)}</td>
-                <td className="py-1.5 text-xs text-gray-500 hidden md:table-cell truncate max-w-[140px]">{sys?.name??'—'}</td>
+                <td className="py-1.5 text-xs text-gray-500 dark:text-navy-300 hidden md:table-cell truncate max-w-[140px]">{sys?.name??'—'}</td>
                 <td className="py-1.5 text-xs text-right font-mono text-blue-600">{fmt(c?.materialCost??0)}</td>
                 <td className="py-1.5 text-xs text-right font-mono font-semibold">{fmt(c?.total??0)}</td>
                 {canEdit&&<td><div className="flex gap-0.5">
-                  <button onClick={()=>openEditPi(item)} className="p-1 text-gray-300 hover:text-navy-600 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
-                  <button onClick={()=>deletePaintingItem(item.id)} className="p-1 text-gray-300 hover:text-red-500 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg></button>
+                  <button onClick={()=>openEditPi(item)} className="p-1 text-gray-300 dark:text-navy-500 hover:text-navy-600 dark:hover:text-teal-400 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+                  <button onClick={()=>deletePaintingItem(item.id)} className="p-1 text-gray-300 dark:text-navy-500 hover:text-red-500 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg></button>
                 </div></td>}
               </tr>;
             })}</tbody>
-            <tfoot><tr className="border-t-2 border-gray-200 bg-gray-50">
-              <td className="py-1.5 text-xs font-semibold text-gray-600">Totals</td>
-              <td className="py-1.5 text-xs text-right font-mono font-semibold text-gray-600">{fmtArea(totArea)}</td>
+            <tfoot><tr className="border-t-2 border-gray-200 dark:border-navy-600 bg-gray-50 dark:bg-navy-900">
+              <td className="py-1.5 text-xs font-semibold text-gray-600 dark:text-navy-200">Totals</td>
+              <td className="py-1.5 text-xs text-right font-mono font-semibold text-gray-600 dark:text-navy-200">{fmtArea(totArea)}</td>
               <td className="hidden md:table-cell"/>
               <td className="py-1.5 text-xs text-right font-mono font-bold text-blue-600">{fmt(totMat)}</td>
-              <td className="py-1.5 text-xs text-right font-mono font-bold text-gray-800">{fmt(paintSub)}</td>
+              <td className="py-1.5 text-xs text-right font-mono font-bold text-gray-800 dark:text-navy-50">{fmt(paintSub)}</td>
               {canEdit&&<td/>}
             </tr></tfoot>
           </table></div>}
@@ -167,14 +167,14 @@ export const PaintingTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'scope' 
               </Field>
               <Field label="Painting System"><select className={inp} value={piForm.paintingSystemId} onChange={e=>setPiForm(f=>({...f,paintingSystemId:e.target.value}))}>{sysOpts.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></Field>
             </FieldRow>
-            <Field label="Item Wastage % Override" hint={`Leave 0 to use project default (${project.wastagePercent}%)`}><div className="relative flex items-center"><NumRaw className={`${inp} pr-6`} value={piForm.wastagePercent} min={0} max={50} step={1} onChange={v=>setPiForm(f=>({...f,wastagePercent:v}))}/><span className="absolute right-2 text-gray-400 text-xs">%</span></div></Field>
+            <Field label="Item Wastage % Override" hint={`Leave 0 to use project default (${project.wastagePercent}%)`}><div className="relative flex items-center"><NumRaw className={`${inp} pr-6`} value={piForm.wastagePercent} min={0} max={50} step={1} onChange={v=>setPiForm(f=>({...f,wastagePercent:v}))}/><span className="absolute right-2 text-gray-400 dark:text-navy-400 text-xs">%</span></div></Field>
             <Field label="Notes"><input className={inp} value={piForm.notes} onChange={e=>setPiForm(f=>({...f,notes:e.target.value}))} placeholder="Optional"/></Field>
             {piForm.surfaceArea>0&&piForm.paintingSystemId&&(()=>{
               const sys=project.paintingSystems.find(s=>s.id===piForm.paintingSystemId);if(!sys)return null;
               const w=piForm.wastagePercent>0?piForm.wastagePercent:project.wastagePercent;
               const sc=calcSystemCostPerM2(sys,w);
               const mat=sc.totalMaterialCostPerM2*piForm.surfaceArea;
-              return<div className="bg-teal-50 rounded-lg p-3 border border-teal-100 grid grid-cols-2 gap-2"><div><p className="text-xs text-teal-600">Material</p><p className="text-sm font-bold font-mono text-teal-800">{fmt(mat)}</p></div><div><p className="text-xs text-teal-600">Total</p><p className="text-sm font-bold font-mono text-teal-800">{fmt(mat)}</p></div></div>;
+              return<div className="bg-teal-50 dark:bg-teal-500/10 rounded-lg p-3 border border-teal-100 dark:border-teal-500/30 grid grid-cols-2 gap-2"><div><p className="text-xs text-teal-600 dark:text-teal-300">Material</p><p className="text-sm font-bold font-mono text-teal-800 dark:text-teal-200">{fmt(mat)}</p></div><div><p className="text-xs text-teal-600 dark:text-teal-300">Total</p><p className="text-sm font-bold font-mono text-teal-800 dark:text-teal-200">{fmt(mat)}</p></div></div>;
             })()}
           </div>
         </Modal>
@@ -193,7 +193,7 @@ export const PaintingTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'scope' 
   if (visibleSection === 'final') {
     return (
       <div className="h-full overflow-y-auto p-3 space-y-2.5">
-        <p className="text-xs text-gray-400">Always shows the true project total (Lump Sum equivalent). Section Total = Paint + Abrasive material + crew Labour + Equipment, then Overhead/Profit/Contingency (+VAT if enabled). The Daily Rate / Per m² / Lump Sum toggle in Resources & Manpower only changes how that same total is <em>displayed</em> — it doesn't change the total itself.</p>
+        <p className="text-xs text-gray-400 dark:text-navy-400">Always shows the true project total (Lump Sum equivalent). Section Total = Paint + Abrasive material + crew Labour + Equipment, then Overhead/Profit/Contingency (+VAT if enabled). The Daily Rate / Per m² / Lump Sum toggle in Resources & Manpower only changes how that same total is <em>displayed</em> — it doesn't change the total itself.</p>
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
           <KpiCard label="Section Total" value={fmt(secTotal.grandTotal)} sub={project.vatEnabled?`incl. VAT ${project.vatPercent}%`:'excl. VAT'} color="teal"/>
           <KpiCard label="Paint + Abrasive" value={fmt(totMat)} sub={`${totLitres.toFixed(0)}L · ${totAbrKg.toFixed(0)}kg`} color="blue"/>
@@ -201,7 +201,7 @@ export const PaintingTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'scope' 
           <KpiCard label="Resources" value={fmt(resCosts.total)} sub="crew + equip" color="navy"/>
         </div>
         <WaterfallChartCard title="Painting Cost Build-Up" subtitle="Paint → Abrasive → Markup → Total" data={waterfall} height={250}/>
-        {barData.length>0?<GroupedBarChartCard title="Material Cost per Item" data={barData} keys={[{key:'Material',label:'Material',color:CHART_COLORS.blue}]} height={220}/>:<div className="bg-white rounded-xl border border-gray-100 p-8 text-center"><p className="text-xs text-gray-400">Add painting items to see charts</p></div>}
+        {barData.length>0?<GroupedBarChartCard title="Material Cost per Item" data={barData} keys={[{key:'Material',label:'Material',color:CHART_COLORS.blue}]} height={220}/>:<div className="bg-white dark:bg-navy-800 rounded-xl border border-gray-100 dark:border-navy-700 p-8 text-center"><p className="text-xs text-gray-400 dark:text-navy-400">Add painting items to see charts</p></div>}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
           <DonutChartCard title="Cost by Scope" data={donut.length>0?donut:[{name:'No data',value:1}]} height={200}/>
           <AreaChartCard title="Cumulative Cost" data={cumul.length>0?cumul:[{name:'—',value:0}]} color={CHART_COLORS.teal} height={200}/>
@@ -247,21 +247,21 @@ export const PaintingTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'scope' 
       <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
         {project.paintingSystems.map(sys=>{
           const sc=calcSystemCostPerM2(sys,project.wastagePercent);
-          return <div key={sys.id} className="flex items-start justify-between gap-2 p-2 bg-gray-50 rounded-lg border border-gray-100 hover:border-gray-200">
+          return <div key={sys.id} className="flex items-start justify-between gap-2 p-2 bg-gray-50 dark:bg-navy-900 rounded-lg border border-gray-100 dark:border-navy-700 hover:border-gray-200 dark:hover:border-navy-600">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <p className="text-xs font-semibold text-gray-800">{sys.name}</p>
+                <p className="text-xs font-semibold text-gray-800 dark:text-navy-50">{sys.name}</p>
                 {sys.isTemplate&&<Badge color="teal">Template</Badge>}
                 <Badge color="gray">{sys.environment}</Badge>
                 <Badge color="navy">{sys.layers.length} layers</Badge>
               </div>
-              <p className="text-xs text-gray-400 mt-0.5">{sys.layers.map(l=>l.paintName||l.layerType).join(' → ')}</p>
-              <p className="text-xs text-gray-500 mt-0.5">{fmt(sc.totalMaterialCostPerM2)}/m² material</p>
+              <p className="text-xs text-gray-400 dark:text-navy-400 mt-0.5">{sys.layers.map(l=>l.paintName||l.layerType).join(' → ')}</p>
+              <p className="text-xs text-gray-500 dark:text-navy-300 mt-0.5">{fmt(sc.totalMaterialCostPerM2)}/m² material</p>
             </div>
             {(canEdit||canPrices)&&<div className="flex gap-1 flex-shrink-0">
-              <button onClick={()=>loadTemplate(sys)} title="Copy as new" className="p-1 text-gray-300 hover:text-teal-600 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg></button>
-              <button onClick={()=>openEditSystem(sys.id)} className="p-1 text-gray-300 hover:text-navy-600 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
-              {!sys.isTemplate&&<button onClick={()=>deletePaintingSystem(sys.id)} className="p-1 text-gray-300 hover:text-red-500 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg></button>}
+              <button onClick={()=>loadTemplate(sys)} title="Copy as new" className="p-1 text-gray-300 dark:text-navy-500 hover:text-teal-600 dark:hover:text-teal-400 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg></button>
+              <button onClick={()=>openEditSystem(sys.id)} className="p-1 text-gray-300 dark:text-navy-500 hover:text-navy-600 dark:hover:text-teal-400 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+              {!sys.isTemplate&&<button onClick={()=>deletePaintingSystem(sys.id)} className="p-1 text-gray-300 dark:text-navy-500 hover:text-red-500 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg></button>}
             </div>}
           </div>;
         })}
@@ -276,35 +276,35 @@ export const PaintingTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'scope' 
       action={canEdit&&<Button variant="primary" size="xs" onClick={openAddPi} icon={<svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/></svg>}>Add</Button>}>
       {project.paintingItems.length===0?<EmptyState title="No painting items" action={canEdit?<Button size="sm" onClick={openAddPi}>Add First Item</Button>:undefined}/>:
       <div className="overflow-x-auto"><table className="w-full min-w-[500px]">
-        <thead><tr className="border-b border-gray-100">
-          <th className="text-left py-1.5 text-xs font-semibold text-gray-400">Description</th>
-          <th className="text-right py-1.5 text-xs font-semibold text-gray-400">Area({units.area})</th>
-          <th className="text-left py-1.5 text-xs font-semibold text-gray-400 hidden md:table-cell">System</th>
-          <th className="text-right py-1.5 text-xs font-semibold text-gray-400">Mat.</th>
-          <th className="text-right py-1.5 text-xs font-semibold text-gray-400">Total</th>
+        <thead><tr className="border-b border-gray-100 dark:border-navy-700">
+          <th className="text-left py-1.5 text-xs font-semibold text-gray-400 dark:text-navy-400">Description</th>
+          <th className="text-right py-1.5 text-xs font-semibold text-gray-400 dark:text-navy-400">Area({units.area})</th>
+          <th className="text-left py-1.5 text-xs font-semibold text-gray-400 dark:text-navy-400 hidden md:table-cell">System</th>
+          <th className="text-right py-1.5 text-xs font-semibold text-gray-400 dark:text-navy-400">Mat.</th>
+          <th className="text-right py-1.5 text-xs font-semibold text-gray-400 dark:text-navy-400">Total</th>
           {canEdit&&<th className="w-12"/>}
         </tr></thead>
         <tbody>{project.paintingItems.map(item=>{
           const c=paintCosts.find(x=>x.itemId===item.id);
           const sc=project.scopes.find(s=>s.id===item.scopeId);
-          return <tr key={item.id} className="border-t border-gray-50 hover:bg-gray-50">
-            <td className="py-1.5 text-xs"><p className="font-medium text-gray-800 truncate max-w-[100px]">{item.description}</p><p className="text-gray-400">{sc?.name??'—'} · {item.blastStandard}</p></td>
-            <td className="py-1.5 text-xs text-right font-mono text-gray-600">{fmtArea(item.surfaceArea)}</td>
-            <td className="py-1.5 text-xs text-gray-500 hidden md:table-cell truncate max-w-[70px]">{project.paintingSystems.find(s=>s.id===item.paintingSystemId)?.name.split('—')[0].trim()??'—'}</td>
+          return <tr key={item.id} className="border-t border-gray-50 dark:border-navy-700/50 hover:bg-gray-50 dark:hover:bg-navy-700/40">
+            <td className="py-1.5 text-xs"><p className="font-medium text-gray-800 dark:text-navy-50 truncate max-w-[100px]">{item.description}</p><p className="text-gray-400">{sc?.name??'—'} · {item.blastStandard}</p></td>
+            <td className="py-1.5 text-xs text-right font-mono text-gray-600 dark:text-navy-200">{fmtArea(item.surfaceArea)}</td>
+            <td className="py-1.5 text-xs text-gray-500 dark:text-navy-300 hidden md:table-cell truncate max-w-[70px]">{project.paintingSystems.find(s=>s.id===item.paintingSystemId)?.name.split('—')[0].trim()??'—'}</td>
             <td className="py-1.5 text-xs text-right font-mono text-blue-600">{c?fmt(c.materialCost):'—'}</td>
-            <td className="py-1.5 text-xs text-right font-mono font-semibold text-gray-800">{c?fmt(c.total):'—'}</td>
+            <td className="py-1.5 text-xs text-right font-mono font-semibold text-gray-800 dark:text-navy-50">{c?fmt(c.total):'—'}</td>
             {canEdit&&<td><div className="flex gap-0.5">
-              <button onClick={()=>openEditPi(item)} className="p-1 text-gray-300 hover:text-navy-600 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
-              <button onClick={()=>deletePaintingItem(item.id)} className="p-1 text-gray-300 hover:text-red-500 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg></button>
+              <button onClick={()=>openEditPi(item)} className="p-1 text-gray-300 dark:text-navy-500 hover:text-navy-600 dark:hover:text-teal-400 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button>
+              <button onClick={()=>deletePaintingItem(item.id)} className="p-1 text-gray-300 dark:text-navy-500 hover:text-red-500 rounded"><svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg></button>
             </div></td>}
           </tr>;
         })}</tbody>
-        <tfoot><tr className="border-t-2 border-gray-200 bg-gray-50">
-          <td className="py-1.5 text-xs font-semibold text-gray-600">Totals</td>
-          <td className="py-1.5 text-xs text-right font-mono font-semibold text-gray-600">{fmtArea(totArea)}</td>
+        <tfoot><tr className="border-t-2 border-gray-200 dark:border-navy-600 bg-gray-50 dark:bg-navy-900">
+          <td className="py-1.5 text-xs font-semibold text-gray-600 dark:text-navy-200">Totals</td>
+          <td className="py-1.5 text-xs text-right font-mono font-semibold text-gray-600 dark:text-navy-200">{fmtArea(totArea)}</td>
           <td className="hidden md:table-cell"/>
           <td className="py-1.5 text-xs text-right font-mono font-bold text-blue-600">{fmt(totMat)}</td>
-          <td className="py-1.5 text-xs text-right font-mono font-bold text-gray-800">{fmt(paintSub)}</td>
+          <td className="py-1.5 text-xs text-right font-mono font-bold text-gray-800 dark:text-navy-50">{fmt(paintSub)}</td>
           {canEdit&&<td/>}
         </tr></tfoot>
       </table></div>}
@@ -313,7 +313,7 @@ export const PaintingTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'scope' 
 
   const Right = <>
     <PanelLabel label="Live Results — Painting"/>
-    <p className="text-xs text-gray-400 -mt-1">Always shows the true project total (Lump Sum equivalent). Section Total = Paint + Abrasive material + crew Labour + Equipment, then Overhead/Profit/Contingency (+VAT if enabled). The Daily Rate / Per m² / Lump Sum toggle in Resources & Manpower only changes how that same total is <em>displayed</em> — it doesn't change the total itself.</p>
+    <p className="text-xs text-gray-400 dark:text-navy-400 -mt-1">Always shows the true project total (Lump Sum equivalent). Section Total = Paint + Abrasive material + crew Labour + Equipment, then Overhead/Profit/Contingency (+VAT if enabled). The Daily Rate / Per m² / Lump Sum toggle in Resources & Manpower only changes how that same total is <em>displayed</em> — it doesn't change the total itself.</p>
     <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
       <KpiCard label="Section Total" value={fmt(secTotal.grandTotal)} sub={project.vatEnabled?`incl. VAT ${project.vatPercent}%`:'excl. VAT'} color="teal"/>
       <KpiCard label="Paint + Abrasive" value={fmt(totMat)} sub={`${totLitres.toFixed(0)}L · ${totAbrKg.toFixed(0)}kg`} color="blue"/>
@@ -321,7 +321,7 @@ export const PaintingTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'scope' 
       <KpiCard label="Resources" value={fmt(resCosts.total)} sub="crew + equip" color="navy"/>
     </div>
     <WaterfallChartCard title="Painting Cost Build-Up" subtitle="Paint → Abrasive → Markup → Total" data={waterfall} height={250}/>
-    {barData.length>0?<GroupedBarChartCard title="Material Cost per Item" data={barData} keys={[{key:'Material',label:'Material',color:CHART_COLORS.blue}]} height={220}/>:<div className="bg-white rounded-xl border border-gray-100 p-8 text-center"><p className="text-xs text-gray-400">Add painting items to see charts</p></div>}
+    {barData.length>0?<GroupedBarChartCard title="Material Cost per Item" data={barData} keys={[{key:'Material',label:'Material',color:CHART_COLORS.blue}]} height={220}/>:<div className="bg-white dark:bg-navy-800 rounded-xl border border-gray-100 dark:border-navy-700 p-8 text-center"><p className="text-xs text-gray-400 dark:text-navy-400">Add painting items to see charts</p></div>}
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
       <DonutChartCard title="Cost by Scope" data={donut.length>0?donut:[{name:'No data',value:1}]} height={200}/>
       <AreaChartCard title="Cumulative Cost" data={cumul.length>0?cumul:[{name:'—',value:0}]} color={CHART_COLORS.teal} height={200}/>
@@ -367,14 +367,14 @@ export const PaintingTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'scope' 
           </Field>
           <Field label="Painting System"><select className={inp} value={piForm.paintingSystemId} onChange={e=>setPiForm(f=>({...f,paintingSystemId:e.target.value}))}>{sysOpts.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></Field>
         </FieldRow>
-        <Field label="Item Wastage % Override" hint={`Leave 0 to use project default (${project.wastagePercent}%)`}><div className="relative flex items-center"><NumRaw className={`${inp} pr-6`} value={piForm.wastagePercent} min={0} max={50} step={1} onChange={v=>setPiForm(f=>({...f,wastagePercent:v}))}/><span className="absolute right-2 text-gray-400 text-xs">%</span></div></Field>
+        <Field label="Item Wastage % Override" hint={`Leave 0 to use project default (${project.wastagePercent}%)`}><div className="relative flex items-center"><NumRaw className={`${inp} pr-6`} value={piForm.wastagePercent} min={0} max={50} step={1} onChange={v=>setPiForm(f=>({...f,wastagePercent:v}))}/><span className="absolute right-2 text-gray-400 dark:text-navy-400 text-xs">%</span></div></Field>
         <Field label="Notes"><input className={inp} value={piForm.notes} onChange={e=>setPiForm(f=>({...f,notes:e.target.value}))} placeholder="Optional"/></Field>
         {piForm.surfaceArea>0&&piForm.paintingSystemId&&(()=>{
           const sys=project.paintingSystems.find(s=>s.id===piForm.paintingSystemId);if(!sys)return null;
           const w=piForm.wastagePercent>0?piForm.wastagePercent:project.wastagePercent;
           const sc=calcSystemCostPerM2(sys,w);
           const mat=sc.totalMaterialCostPerM2*piForm.surfaceArea;
-          return<div className="bg-teal-50 rounded-lg p-3 border border-teal-100 grid grid-cols-2 gap-2"><div><p className="text-xs text-teal-600">Material</p><p className="text-sm font-bold font-mono text-teal-800">{fmt(mat)}</p></div><div><p className="text-xs text-teal-600">Total</p><p className="text-sm font-bold font-mono text-teal-800">{fmt(mat)}</p></div></div>;
+          return<div className="bg-teal-50 dark:bg-teal-500/10 rounded-lg p-3 border border-teal-100 dark:border-teal-500/30 grid grid-cols-2 gap-2"><div><p className="text-xs text-teal-600 dark:text-teal-300">Material</p><p className="text-sm font-bold font-mono text-teal-800 dark:text-teal-200">{fmt(mat)}</p></div><div><p className="text-xs text-teal-600 dark:text-teal-300">Total</p><p className="text-sm font-bold font-mono text-teal-800 dark:text-teal-200">{fmt(mat)}</p></div></div>;
         })()}
       </div>
     </Modal>

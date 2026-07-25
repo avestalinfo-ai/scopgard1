@@ -167,8 +167,8 @@ export const PaintingSystemBuilder: React.FC<Props> = ({ open, onClose, systemId
         {/* Layer list */}
         <div className="space-y-2">
           {layers.length === 0 && (
-            <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-xl">
-              <p className="text-xs text-gray-400">No layers yet. Add a primer, mid coat, or top coat below.</p>
+            <div className="text-center py-6 border-2 border-dashed border-gray-200 dark:border-navy-700 rounded-xl">
+              <p className="text-xs text-gray-400 dark:text-navy-400">No layers yet. Add a primer, mid coat, or top coat below.</p>
             </div>
           )}
           {layers.map((layer, idx) => {
@@ -176,37 +176,37 @@ export const PaintingSystemBuilder: React.FC<Props> = ({ open, onClose, systemId
             const isExpanded = expandedLayer === layer.id;
             const color = LAYER_COLORS[layer.layerType];
             return (
-              <div key={layer.id} className="border border-gray-100 rounded-xl overflow-hidden">
+              <div key={layer.id} className="border border-gray-100 dark:border-navy-700 rounded-xl overflow-hidden">
                 {/* Layer header — always visible */}
-                <div className={`flex items-center gap-2 px-3 py-2 bg-gray-50 cursor-pointer hover:bg-gray-100 transition-colors`}
+                <div className={`flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-navy-900 cursor-pointer hover:bg-gray-100 dark:hover:bg-navy-700 transition-colors`}
                   onClick={() => setExpandedLayer(isExpanded ? null : layer.id)}>
-                  <span className="text-xs font-bold text-gray-400 w-5">{idx + 1}</span>
+                  <span className="text-xs font-bold text-gray-400 dark:text-navy-400 w-5">{idx + 1}</span>
                   <Badge color={color}>{LAYER_TYPES.find(t=>t.value===layer.layerType)?.label}</Badge>
-                  <p className="text-xs font-medium text-gray-700 flex-1 truncate">
+                  <p className="text-xs font-medium text-gray-700 dark:text-navy-100 flex-1 truncate">
                     {layer.customLabel || layer.paintName || 'Unnamed layer'}
                   </p>
-                  <span className="text-xs text-gray-400">{layer.dftMicrons}μm</span>
+                  <span className="text-xs text-gray-400 dark:text-navy-400">{layer.dftMicrons}μm</span>
                   <span className="text-xs font-mono font-semibold text-navy-600">{fmt(cost.totalCostPerM2)}/m²</span>
                   {/* Reorder buttons */}
                   <div className="flex gap-0.5" onClick={e => e.stopPropagation()}>
-                    <button onClick={() => moveLayer(layer.id, -1)} disabled={idx===0} className="p-1 text-gray-300 hover:text-navy-600 disabled:opacity-20 rounded">
+                    <button onClick={() => moveLayer(layer.id, -1)} disabled={idx===0} className="p-1 text-gray-300 dark:text-navy-500 hover:text-navy-600 dark:hover:text-teal-400 disabled:opacity-20 rounded">
                       <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7"/></svg>
                     </button>
-                    <button onClick={() => moveLayer(layer.id, 1)} disabled={idx===layers.length-1} className="p-1 text-gray-300 hover:text-navy-600 disabled:opacity-20 rounded">
+                    <button onClick={() => moveLayer(layer.id, 1)} disabled={idx===layers.length-1} className="p-1 text-gray-300 dark:text-navy-500 hover:text-navy-600 dark:hover:text-teal-400 disabled:opacity-20 rounded">
                       <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7"/></svg>
                     </button>
-                    <button onClick={() => removeLocalLayer(layer.id)} className="p-1 text-gray-300 hover:text-red-500 rounded">
+                    <button onClick={() => removeLocalLayer(layer.id)} className="p-1 text-gray-300 dark:text-navy-500 hover:text-red-500 rounded">
                       <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                   </div>
-                  <svg className={`w-3.5 h-3.5 text-gray-400 transition-transform ${isExpanded?'rotate-180':''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className={`w-3.5 h-3.5 text-gray-400 dark:text-navy-400 transition-transform ${isExpanded?'rotate-180':''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7"/>
                   </svg>
                 </div>
 
                 {/* Layer detail — expanded */}
                 {isExpanded && (
-                  <div className="p-3 space-y-3 bg-white">
+                  <div className="p-3 space-y-3 bg-white dark:bg-navy-800">
                     <FieldRow cols={2}>
                       <Field label="Layer Type">
                         <select className={inp} value={layer.layerType} onChange={e => {
@@ -292,18 +292,18 @@ export const PaintingSystemBuilder: React.FC<Props> = ({ open, onClose, systemId
                     )}
 
                     {/* Live cost preview */}
-                    <div className="grid grid-cols-4 gap-2 pt-2 border-t border-gray-100">
-                      <div className="bg-gray-50 rounded-lg p-2 text-center">
-                        <p className="text-xs text-gray-400">Paint</p>
-                        <p className="text-xs font-bold font-mono text-gray-700">{fmt(cost.paintCostPerM2)}</p>
+                    <div className="grid grid-cols-4 gap-2 pt-2 border-t border-gray-100 dark:border-navy-700">
+                      <div className="bg-gray-50 dark:bg-navy-900 rounded-lg p-2 text-center">
+                        <p className="text-xs text-gray-400 dark:text-navy-400">Paint</p>
+                        <p className="text-xs font-bold font-mono text-gray-700 dark:text-navy-100">{fmt(cost.paintCostPerM2)}</p>
                       </div>
-                      <div className="bg-gray-50 rounded-lg p-2 text-center">
-                        <p className="text-xs text-gray-400">Thinner</p>
-                        <p className="text-xs font-bold font-mono text-gray-700">{fmt(cost.thinnerCostPerM2)}</p>
+                      <div className="bg-gray-50 dark:bg-navy-900 rounded-lg p-2 text-center">
+                        <p className="text-xs text-gray-400 dark:text-navy-400">Thinner</p>
+                        <p className="text-xs font-bold font-mono text-gray-700 dark:text-navy-100">{fmt(cost.thinnerCostPerM2)}</p>
                       </div>
-                      <div className="bg-gray-50 rounded-lg p-2 text-center">
-                        <p className="text-xs text-gray-400">Abrasive</p>
-                        <p className="text-xs font-bold font-mono text-gray-700">{fmt(cost.abrasiveCostPerM2)}</p>
+                      <div className="bg-gray-50 dark:bg-navy-900 rounded-lg p-2 text-center">
+                        <p className="text-xs text-gray-400 dark:text-navy-400">Abrasive</p>
+                        <p className="text-xs font-bold font-mono text-gray-700 dark:text-navy-100">{fmt(cost.abrasiveCostPerM2)}</p>
                       </div>
                       <div className="bg-teal-50 rounded-lg p-2 text-center border border-teal-100">
                         <p className="text-xs text-teal-600">Layer Total/m²</p>

@@ -39,8 +39,8 @@ export const PaintingSystemsStep: React.FC = () => {
     <div className="h-full overflow-y-auto p-3">
       <div className="flex items-center justify-between mb-3">
         <div>
-          <h2 className="text-sm font-bold text-gray-800">Painting System Library</h2>
-          <p className="text-xs text-gray-500 mt-0.5">{project.paintingSystems.length}/{MAX_SYSTEMS} systems · up to 10 layers each · used by Painting scope items</p>
+          <h2 className="text-sm font-bold text-gray-800 dark:text-navy-50">Painting System Library</h2>
+          <p className="text-xs text-gray-500 dark:text-navy-300 mt-0.5">{project.paintingSystems.length}/{MAX_SYSTEMS} systems · up to 10 layers each · used by Painting scope items</p>
         </div>
         <div className="flex gap-1.5">
           {canImport && (
@@ -67,11 +67,11 @@ export const PaintingSystemsStep: React.FC = () => {
           {project.paintingSystems.map(sys => {
             const sc = calcSystemCostPerM2(sys, project.wastagePercent);
             return (
-              <div key={sys.id} className="p-3 bg-white rounded-xl border border-gray-100 hover:border-gray-200 hover:shadow-sm transition-all">
+              <div key={sys.id} className="p-3 bg-white dark:bg-navy-800 rounded-xl border border-gray-100 dark:border-navy-700 hover:border-gray-200 dark:hover:border-teal-500/50 hover:shadow-sm transition-all">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                      <p className="text-xs font-semibold text-gray-800 truncate">{sys.name}</p>
+                      <p className="text-xs font-semibold text-gray-800 dark:text-navy-50 truncate">{sys.name}</p>
                       {sys.isTemplate && <Badge color="teal">Template</Badge>}
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -81,16 +81,16 @@ export const PaintingSystemsStep: React.FC = () => {
                   </div>
                   {(canEdit || canPrices) && (
                     <div className="flex gap-0.5 flex-shrink-0">
-                      <button onClick={() => duplicate(sys)} title="Duplicate as new" className="p-1 text-gray-300 hover:text-teal-600 rounded"><Copy className="w-3.5 h-3.5" /></button>
-                      <button onClick={() => openEdit(sys.id)} title="Edit" className="p-1 text-gray-300 hover:text-navy-600 rounded"><Pencil className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => duplicate(sys)} title="Duplicate as new" className="p-1 text-gray-300 dark:text-navy-500 hover:text-teal-600 dark:hover:text-teal-400 rounded"><Copy className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => openEdit(sys.id)} title="Edit" className="p-1 text-gray-300 dark:text-navy-500 hover:text-navy-600 dark:hover:text-teal-400 rounded"><Pencil className="w-3.5 h-3.5" /></button>
                       {!sys.isTemplate && (
-                        <button onClick={() => { if (confirm(`Delete "${sys.name}"?`)) deletePaintingSystem(sys.id); }} title="Delete" className="p-1 text-gray-300 hover:text-red-500 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
+                        <button onClick={() => { if (confirm(`Delete "${sys.name}"?`)) deletePaintingSystem(sys.id); }} title="Delete" className="p-1 text-gray-300 dark:text-navy-500 hover:text-red-500 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
                       )}
                     </div>
                   )}
                 </div>
-                <p className="text-xs text-gray-400 mt-2 line-clamp-2">{sys.layers.map(l => l.paintName || l.layerType).join(' → ')}</p>
-                <p className="text-xs font-semibold text-gray-700 mt-1.5">{fmt(sc.totalMaterialCostPerM2)}/m² material</p>
+                <p className="text-xs text-gray-400 dark:text-navy-400 mt-2 line-clamp-2">{sys.layers.map(l => l.paintName || l.layerType).join(' → ')}</p>
+                <p className="text-xs font-semibold text-gray-700 dark:text-navy-100 mt-1.5">{fmt(sc.totalMaterialCostPerM2)}/m² material</p>
               </div>
             );
           })}
