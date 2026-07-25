@@ -3,7 +3,7 @@ import { Building2, Plus, UserPlus, Trash2, Shield, Crown, X, Copy, Check, Link2
 import { isCloudConfigured } from '../../lib/supabase/client';
 import {
   listMyOrganizations, createOrganization, listOrgMembers, listOrgInvites,
-  inviteToOrg, revokeOrgInvite, updateOrgMemberRole, removeOrgMember, inviteAcceptanceLink,
+  inviteToOrg, revokeOrgInvite, updateOrgMemberRole, removeOrgMember, deleteOrganization, inviteAcceptanceLink,
   type OrgMembership, type OrgMember, type OrgInvite, type OrgRole,
 } from '../../lib/supabase/orgService';
 import { useStore } from '../../store';
@@ -31,6 +31,8 @@ export const OrganizationsPanel: React.FC = () => {
   const [inviting, setInviting] = useState(false);
   const [justCreatedLink, setJustCreatedLink] = useState<{ email: string; link: string } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const copyToClipboard = async (text: string, id: string) => {
     try {
@@ -45,6 +47,11 @@ export const OrganizationsPanel: React.FC = () => {
 
   const activeOrg = orgs.find(o => o.id === activeOrgId) ?? null;
   const canManage = activeOrg && (activeOrg.my_role === 'admin' || activeOrg.my_role === 'super_admin');
+  const isSuperAdmin = activeOrg?.my_role === 'super_admin';
+  // Deleting an org requires every other member to be removed first — the
+  // current user (the org's owner) is the only member the UI ever leaves
+  // behind, since removeOrgMember excludes removing yourself.
+  const onlySelfRemains = members.length <= 1;
 
   const refreshOrgs = useCallback(async () => {
     setLoading(true); setError(null);
@@ -71,7 +78,7 @@ export const OrganizationsPanel: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => { if (activeOrgId) refreshOrgDetail(activeOrgId); else { setMembers([]); setInvites([]); } }, [activeOrgId, refreshOrgDetail]);
+  useEffect(() => { if (activeOrgId) refreshOrgDetail(activeOrgId); else { setMembers([]); setInvites([]); } setConfirmingDelete(false); }, [activeOrgId, refreshOrgDetail]);
 
   if (!cloud) {
     return (
@@ -111,6 +118,21 @@ export const OrganizationsPanel: React.FC = () => {
       setError(e.message ?? 'Failed to send invite.');
     } finally {
       setInviting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!activeOrg) return;
+    setDeleting(true); setError(null);
+    try {
+      await deleteOrganization(activeOrg.id);
+      setActiveOrgId(null);
+      setConfirmingDelete(false);
+      await refreshOrgs();
+    } catch (e: any) {
+      setError(e.message ?? 'Failed to delete organization.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -163,7 +185,29 @@ export const OrganizationsPanel: React.FC = () => {
         <Card>
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-bold text-gray-800">{activeOrg.name} — Members</h3>
-            <Badge color="gray">{activeOrg.subscription_tier}</Badge>
+            <div className="flex items-center gap-2">
+              <Badge color="gray">{activeOrg.subscription_tier}</Badge>
+              {isSuperAdmin && (
+                confirmingDelete ? (
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-red-600 font-medium">Delete "{activeOrg.name}"? This can't be undone.</span>
+                    <Button variant="danger" size="xs" onClick={handleDelete} disabled={deleting}>
+                      {deleting ? 'Deleting…' : 'Confirm delete'}
+                    </Button>
+                    <Button variant="ghost" size="xs" onClick={() => setConfirmingDelete(false)} disabled={deleting}>Cancel</Button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => onlySelfRemains && setConfirmingDelete(true)}
+                    disabled={!onlySelfRemains}
+                    title={onlySelfRemains ? 'Delete this organization' : 'Remove all other members before deleting this organization'}
+                    className="text-gray-400 hover:text-red-500 disabled:text-gray-200 disabled:cursor-not-allowed p-1"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )
+              )}
+            </div>
           </div>
 
           <div className="divide-y divide-gray-100">

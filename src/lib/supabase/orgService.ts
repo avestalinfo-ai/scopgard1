@@ -140,6 +140,19 @@ export async function removeOrgMember(orgId: string, userId: string): Promise<vo
   if (error) throw error;
 }
 
+/**
+ * Permanently deletes an organization. Requires the caller to be its
+ * super_admin (or a platform super admin) — enforced by the
+ * organizations_delete_super_admin RLS policy. Callers should first ensure
+ * every other member has been removed (see removeOrgMember) — the UI only
+ * surfaces this once the org has no members besides its owner.
+ */
+export async function deleteOrganization(orgId: string): Promise<void> {
+  const client = requireClient();
+  const { error } = await client.from('organizations').delete().eq('id', orgId);
+  if (error) throw error;
+}
+
 /** Accepts a pending invite by token — call after signup/login when the URL has ?invite=<token>. */
 export async function acceptOrgInvite(token: string): Promise<string> {
   const client = requireClient();
