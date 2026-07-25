@@ -2,10 +2,9 @@ import React, { useState, useMemo } from 'react';
 import { useStore } from '../../store';
 import {
   calcGrandTotal, calcPaintingCosts, calcInsulationCosts,
-  calcResourceCosts, getIncludedScopeIds
+  getIncludedScopeIds
 } from '../../utils/calculations';
 import { useApp } from '../../context/AppContext';
-import { ALL_SCOPES } from '../../types';
 import { SplitLayout, PanelLabel } from '../layout/SplitLayout';
 import { SectionCard, Field, NumInput, KpiCard } from '../FormField';
 import { Button, Toggle, Badge } from '../shared/UI';
@@ -41,7 +40,6 @@ export const SummaryTab: React.FC = () => {
 
   const paintCosts = useMemo(() => calcPaintingCosts(project, whatIf), [project, whatIf]);
   const insCosts   = useMemo(() => calcInsulationCosts(project, whatIf), [project, whatIf]);
-  const resCosts   = useMemo(() => calcResourceCosts(project, whatIf), [project, whatIf]);
 
   const isWhatIfActive = whatIf.labourMultiplier!==1||whatIf.materialMultiplier!==1||whatIf.overheadMultiplier!==1;
 
@@ -82,14 +80,24 @@ export const SummaryTab: React.FC = () => {
     { name:'Grand Total', Base:0, Extra:totals.grandTotal },
   ];
 
-  // Scope-level breakdown. Note: 'additional' tab ScopeItems are intentionally
-  // excluded here — unlike painting/insulation/resources scopes, they have no
-  // linked items (project.additionalScopes has its own separate items[] with
-  // no scopeId back-reference), so they always computed to a fake ₦0 and
+  // Scope-level breakdown. Note: 'additional' AND 'resources' tab ScopeItems
+  // are intentionally excluded here.
+  // 'additional': project.additionalScopes has its own separate items[] with
+  // no scopeId back-reference, so it always computed to a fake ₦0 and
   // duplicated the real, correctly-costed list rendered from
   // project.additionalScopes directly below.
+  // 'resources': a painting/insulation crew linked via ALL_SCOPES has its
+  // inclusion and Estimated Daily Output governed by its OWN discipline's
+  // scopes (see isTeamIncluded / calcTeamProductionRate — 'resources' there
+  // only ever applies to discipline:'general' teams). A 'resources'-tab
+  // ScopeItem meant to represent one specific painting/insulation crew (e.g.
+  // seed data's old "Blasting & Painting Crew" / "Insulation Crew" entries)
+  // can never correctly match that crew here, so it always computed to a
+  // fake ₦0 too — its real cost is already visible via the Resources bar in
+  // the waterfall chart above (totals.resourcesLabour + resourcesEquipment)
+  // and on the crew's own Add Team tab.
   const scopeBreakdown = useMemo(() => {
-    return project.scopes.filter(scope => scope.tab !== 'additional').map(scope => {
+    return project.scopes.filter(scope => scope.tab !== 'additional' && scope.tab !== 'resources').map(scope => {
       let cost = 0;
       if (scope.tab==='painting') {
         const items = project.paintingItems.filter(p=>p.scopeId===scope.id);
@@ -97,16 +105,10 @@ export const SummaryTab: React.FC = () => {
       } else if (scope.tab==='insulation') {
         const items = project.insulationItems.filter(i=>i.scopeId===scope.id);
         cost = insCosts.filter(c=>items.some(i=>i.id===c.itemId)).reduce((s,c)=>s+c.total,0);
-      } else if (scope.tab==='resources') {
-        const teams = project.resourceTeams.filter(t=>{
-          const ids = t.scopeIds && t.scopeIds.length ? t.scopeIds : (t.scopeId?[t.scopeId]:[]);
-          return ids.includes(ALL_SCOPES) ? t.discipline===scope.tab : ids.includes(scope.id);
-        });
-        cost = resCosts.filter(c=>teams.some(t=>t.id===c.teamId)).reduce((s,c)=>s+c.total,0);
       }
       return { ...scope, cost };
     });
-  },[project, paintCosts, insCosts, resCosts]);
+  },[project, paintCosts, insCosts]);
 
   // Benchmark data
   // Scope Card toggle fix: totals.paintingMaterial/insulationMaterial are

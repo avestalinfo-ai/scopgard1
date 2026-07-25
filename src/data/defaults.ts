@@ -254,8 +254,6 @@ export function buildSampleProject(): ProjectData {
       { id:'sc3', tab:'painting',   name:'Structural Steelwork',     description:'Pipe racks, walkways',         areaQtyRef:'~1,100 m²',   included:true,  color:'purple', createdAt:ts, estimatedDailyProductionRate:80 },
       { id:'sc4', tab:'insulation', name:'Hot Service Piping',       description:'Process lines >120°C',         areaQtyRef:'~650 m²',     included:true,  color:'orange', createdAt:ts, estimatedDailyProductionRate:25 },
       { id:'sc5', tab:'insulation', name:'Cold Service Vessels',     description:'LPG vessels PIR foam',         areaQtyRef:'~420 m²',     included:true,  color:'blue',   createdAt:ts, estimatedDailyProductionRate:20 },
-      { id:'sc6', tab:'resources',  name:'Blasting & Painting Crew', description:'Blast + coat application',    areaQtyRef:'30 personnel', included:true,  color:'teal',   createdAt:ts },
-      { id:'sc7', tab:'resources',  name:'Insulation Crew',          description:'Insulation installation',     areaQtyRef:'12 personnel', included:true,  color:'green',  createdAt:ts },
       { id:'sc8', tab:'additional', name:'Scaffolding & Access',     description:'Erection & dismantling',      areaQtyRef:'Lump sum',    included:true,  color:'amber',  createdAt:ts },
     ],
     paintingItems:[
