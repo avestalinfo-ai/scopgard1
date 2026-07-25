@@ -199,7 +199,7 @@ export const ScaffoldTab: React.FC<{ visibleSection?: 'all' | 'setup' | 'procure
       <div className="h-full overflow-y-auto p-3.5">
         {scenarioSwitcher}
         {!active ? <EmptyState title="No scaffold scenarios yet" description="Add a scenario on the Setup step first." /> : (
-          <div className="space-y-3">
+          <div className="space-y-3 lg:max-w-[50%]">
             <SectionCard title="Procurement & Labour" accent="purple">
               <Field label="Procurement Mode">
                 <SelectInput value={active.procurementMode} options={[{ value: 'hire', label: 'Hire (Weekly Rate)' }, { value: 'purchase', label: 'Purchase (with Salvage)' }]}
